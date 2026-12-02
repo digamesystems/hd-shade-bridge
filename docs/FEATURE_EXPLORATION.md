@@ -2,7 +2,7 @@
 
 Ideas being explored for the bridge, and what's been built of them. Each one says who raised it and when, what it rests on, and what's still unknown. Ideas that prove useful may move into HD_Remote_Clone's [FEATURE_IDEAS.md](https://github.com/digamesystems/HD_Remote_Clone/blob/main/docs/FEATURE_IDEAS.md).
 
-**TL;DR (summary checked 2026-11-27)**
+**TL;DR (summary checked 2026-12-02)**
 
 | Idea | Built | Decided (John) | Open |
 |---|---|---|---|

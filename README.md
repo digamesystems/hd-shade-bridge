@@ -4,7 +4,7 @@ An experiment: a simple phone-and-tablet web UI for Hunter Douglas **Platinum Te
 
 > Personal hobby project. Not affiliated with or endorsed by Hunter Douglas. "Hunter Douglas" and "Platinum" are their trademarks and are used here only to say what this works with.
 
-**TL;DR (summary checked 2026-11-27)**
+**TL;DR (summary checked 2026-12-02)**
 
 - **What it is:** ESP32 firmware that serves a page on the home Wi-Fi. On it you drag a shade group's rail to set its position, run, save and delete presets, and give any preset a daily time. No app and no cloud.
 - **What goes on air:** exactly what HD_Remote_Clone's firmware sends, sent the same way (frames, timings, channels), through an nRF24 and with the remote ID HD_Remote_Clone stored on the same board. Without a radio or an ID it's a dry run: the frames are printed on serial instead.
@@ -36,7 +36,7 @@ The bridge transmits when it finds an nRF24 and a remote ID that HD_Remote_Clone
 
 ## The page
 
-<img src="docs/screenshot-dark.png" width="560" alt="Shade bridge page in dark theme: four group columns, GRP 1 to GRP 4, each a window graphic with its percentage closed; the fabric is dragged to set the position; groups 1 and 3 drawn top-down, groups 2 and 4 bottom-up. Below: preset buttons (Bedtime, Waketime, Sunset, Afternoon Sun) with an Edit button, a Save current positions as a preset panel, the Activity card with its log, and a footer showing the firmware version and radio state">
+<img src="docs/screenshot-dark.png" width="560" alt="Shade bridge page in dark theme: four group columns, GRP 1 to GRP 4, each a window graphic with its percentage closed; the fabric is dragged to set the position; groups 1 and 3 drawn top-down, groups 2 and 4 bottom-up. Below: preset buttons (Waketime, Sunset, Afternoon Sun, merged), each listing its groups and percentages, with Waketime scheduled for 5:30 AM daily and Afternoon Sun for 12:50 PM daily; an Edit button; a Save current positions as a preset panel; and the top of the Activity card">
 
 The page follows the device's light or dark setting.
 
