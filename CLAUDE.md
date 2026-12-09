@@ -64,7 +64,7 @@ Report the HD_Remote_Clone commit checked against, and update the "Checked again
 ## Safety
 - **Remote IDs are private:** never commit one (the repo is public). Redact as `xx xx` / `yy yy`, as HD_Remote_Clone does.
 - Any transmit path keeps HD_Remote_Clone's **5 s cap** on a single send; never Master Reset an original remote.
-- The page's login stays optional (John, 2026-12-09); the page says when none is set. Other websites are blocked (John, 2026-12-09: build it): every request must name the bridge's IP or hostname (`bridge::hostAllowed`), and every `POST` must carry `X-Shade-Bridge: 1`. Learning a remote stays off the page until the security work is done (John, 2026-12-09).
+- The page's login stays optional (John, 2026-12-09); the page says when none is set. Other websites are blocked (John, 2026-12-09: build it): every request must name the bridge's IP or hostname (`bridge::hostAllowed`), and every `POST` must carry `X-Shade-Bridge: 1`. Learning a remote stays off the page: it's part of setup over USB serial (John, 2026-12-09).
 
 ## Where things live
 | Topic | File |

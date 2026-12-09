@@ -9,7 +9,7 @@ Ideas being explored for the bridge, and what's been built of them. Each one say
 | [Combine commands](#combine-commands-to-save-air-time) | Yes: waiting positions to the same target share one frame, and a newer target replaces a waiting one. Host-tested, checked on the board, confirmed live by John | Keep merging on | A new target while a shade is moving; masks `0F` and `FF` untried for positions |
 | [First user test](#first-user-test) | A checklist of what to watch | — | Results not yet recorded |
 | [Schedules and a sun trigger](#schedules-and-a-sun-trigger) | One daily clock time per preset, with NTP and a time zone set from the page. Checked over the API in dry run; page controls confirmed by John | Every preset can be scheduled; clock time first; "around now" later; no follow-up resend; tests use SJC | Not built: "around now", the sun-elevation trigger, learning the threshold. For John: location setup, how the threshold is learned, what happens at sunset |
-| [Clone ID](#clone-id-learn-a-remotes-id-by-listening) | Learning over serial: rule host-tested; confirmed working on the board by John (0.5.6, 2026-12-09) | Serial only for now; the learned ID comes first; group commands only. (John sees the bridge with no IR emitter) | A page button (after the security work: cross-site blocking in 0.5.8, board-tested 2026-12-09); which groups it can move; shared identity; which sources to accept. [No working remote](#no-working-remote): pairing without IR, as the App Bridge did with the shade's button (frame unknown; a test is proposed for HD_Remote_Clone) |
+| [Clone ID](#clone-id-learn-a-remotes-id-by-listening) | Learning over serial: rule host-tested; confirmed working on the board by John (0.5.6, 2026-12-09) | Serial only: part of setup over USB; the learned ID comes first; group commands only. (John sees the bridge with no IR emitter) | Which groups it can move; shared identity; which sources to accept. [No working remote](#no-working-remote): pairing without IR, as the App Bridge did with the shade's button (frame unknown; a test is proposed for HD_Remote_Clone) |
 
 ## Combine commands to save air time
 
@@ -175,6 +175,7 @@ Background: the original Platinum App Bridge timed scenes on the bridge itself, 
 **Decided (John, 2026-12-09), when the build started:**
 
 - **Serial only for now.** Learning starts from the serial console; the page gets no button until the login and form-post security work is done.
+- **Serial only, for good (John, 2026-12-09):** with cross-site blocking in place (0.5.8), learning still stays off the page: "We'll save the remote logic for usb serial setup."
 - **The learned ID comes first.** With a learned ID and HD_Remote_Clone's borrowed one both on the board, the bridge sends with the learned one; deleting it goes back to the borrowed one.
 - **Group commands only.** Learning accepts only group-command frames (`ID ID 20 GG AA`); red-mode presses and other frames don't count.
 
