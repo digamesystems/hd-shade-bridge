@@ -162,7 +162,7 @@ The frame formats and timings come from HD_Remote_Clone's [RF_PROTOCOL.md](https
 1. Schedules: "around now" (John, 2026-11-27) and the sun trigger. Design in [docs/FEATURE_EXPLORATION.md](docs/FEATURE_EXPLORATION.md#schedules-and-a-sun-trigger).
 2. Run the first user test and turn what the tester runs into into page changes: checklist in [docs/FEATURE_EXPLORATION.md](docs/FEATURE_EXPLORATION.md#first-user-test).
 3. Measure the miss rate over many more commands.
-4. Give the bridge its own remote ID and pair it with the groups it controls.
+4. Give the bridge a remote ID of its own, so it doesn't depend on HD_Remote_Clone's firmware having set one up on the board. Pairing needs IR at each shade from a few inches away, which a bridge fixed in one place can't do; John's idea of learning an ID by listening to a paired remote avoids that, and for a user with no working remote, the original App Bridge paired with a press of the shade's own button instead of IR: [docs/FEATURE_EXPLORATION.md](docs/FEATURE_EXPLORATION.md#clone-id-learn-a-remotes-id-by-listening).
 5. Decide what moves into HD_Remote_Clone, and how.
 
 ## License
