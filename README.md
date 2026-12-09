@@ -7,7 +7,7 @@ An experiment: a simple phone-and-tablet web UI for Hunter Douglas **Platinum Te
 **TL;DR (summary checked 2026-12-09)**
 
 - **What it is:** ESP32 firmware that serves a page on the home Wi-Fi. On it you drag a shade group's rail to set its position, run, save and delete presets, and give any preset a daily time. No app and no cloud.
-- **What goes on air:** exactly what HD_Remote_Clone's firmware sends, sent the same way (frames, timings, channels), through an nRF24 and with the remote ID HD_Remote_Clone stored on the same board. Without a radio or an ID it's a dry run: the frames are printed on serial instead.
+- **What goes on air:** exactly what HD_Remote_Clone's firmware sends, sent the same way (frames, timings, channels), through an nRF24, with a remote ID learned from a paired remote (`remote learn`) or, failing that, the one HD_Remote_Clone stored on the same board. Without a radio or an ID it's a dry run: the frames are printed on serial instead.
 - **The page mirrors the shades:** it offers only controls whose result it can draw, so there are no up/down arrows. The positions it shows are the last ones sent; the shades don't report back.
 - **One queue:** the page, the serial console and the schedules all add to one send queue. A position command takes about 1.8 s on air. Waiting positions are merged, so groups headed for the same position share one frame.
 - **Setup:** Wi-Fi is set over serial once; after that the board needs only USB power. The page has no login unless `web pass` sets one, and it's plain HTTP.
@@ -30,9 +30,10 @@ An experiment: a simple phone-and-tablet web UI for Hunter Douglas **Platinum Te
 | Presets: run, save from the page's positions, delete; kept in flash | ✅ working: save, replace, delete, error cases and survival across a reboot checked over the API on the board (2026-11-25); saved and run from the page by John (2026-11-26) |
 | Network name, set over serial (`name`), kept in flash | ✅ working: on the handheld, set to `shade-test`, rebooted, found as `shade-test.local` while `shade-bridge.local` was gone, then set back (2026-11-27). Confirmed working by John (2026-11-27) |
 | Schedules: a daily clock time for any preset, kept in flash; time from NTP in a time zone set from the page | ✅ working on the handheld, checked over the API in dry run (2026-11-27): time zone set, the bridge's clock matched the PC's, a preset fired in its minute through the queue, schedules and zone survived a reboot, and nothing fired after a reboot inside a schedule's minute. The page's controls confirmed by John on PC and phone (2026-11-27) |
-| Remote ID | Borrowed from HD_Remote_Clone's flash on the same board; no ID of its own yet |
+| Remote ID | Borrowed from HD_Remote_Clone's flash on the same board, unless one has been learned |
+| Learning a remote's ID by listening (`remote learn`, serial only), kept in the bridge's own flash and used ahead of the borrowed one | ✅ working: the "one remote heard" rule host-tested (12 tests); learning confirmed working on the handheld by John (0.5.6, 2026-12-09). 0.5.7 stops printing the ID heard: flashed (2026-12-09), result not yet seen (it needs a learn) |
 
-The bridge transmits when it finds an nRF24 and a remote ID that HD_Remote_Clone's firmware stored on the board. Otherwise, or after `radio off` on serial, it runs as a **dry run**: every command goes through the real queue, with the real frames and timings, but each frame is printed on the serial console instead of transmitted, and no shade moves. The page shows a banner in dry run, and its footer shows the firmware version and radio state.
+The bridge transmits when it finds an nRF24 and a remote ID: one learned from a remote, or else the one HD_Remote_Clone's firmware stored on the board. Otherwise, or after `radio off` on serial, it runs as a **dry run**: every command goes through the real queue, with the real frames and timings, but each frame is printed on the serial console instead of transmitted, and no shade moves. The page shows a banner in dry run, and its footer shows the firmware version and radio state.
 
 ## The page
 
@@ -52,7 +53,7 @@ Positions shown are the last ones *sent*. The shades only receive, so there's no
 
 Any ESP32 dev board with Wi-Fi works for the dry run. This one is developed on an ESP32-DevKitC-style board (ESP32-D0WDQ6, 4 MB flash, CP2102 USB-serial) using PlatformIO's `esp32dev` profile.
 
-To send for real, it needs an nRF24L01+ on VSPI with CE on GPIO 17 and CSN on GPIO 5, as on HD_Remote_Clone's breadboard and handheld PCB (see that project's [WIRING.md](https://github.com/digamesystems/HD_Remote_Clone/blob/main/docs/WIRING.md) and [pin map](https://github.com/digamesystems/HD_Remote_Clone/blob/main/docs/FIRMWARE.md#pin-map)), and a remote ID paired with the shades. For now the bridge borrows the ID that HD_Remote_Clone's firmware keeps in the board's flash (read only; never printed or served), so the easy way to try it is to flash it onto one of HD_Remote_Clone's boards: `pio run -t upload --upload-port COMx`. HD_Remote_Clone's own firmware goes back on with its `pio run -e handheld -t upload`, and its saved settings are untouched. GPIO 4, the IR LED driver on those boards, is held low.
+To send for real, it needs an nRF24L01+ on VSPI with CE on GPIO 17 and CSN on GPIO 5, as on HD_Remote_Clone's breadboard and handheld PCB (see that project's [WIRING.md](https://github.com/digamesystems/HD_Remote_Clone/blob/main/docs/WIRING.md) and [pin map](https://github.com/digamesystems/HD_Remote_Clone/blob/main/docs/FIRMWARE.md#pin-map)), and a remote ID paired with the shades. The bridge can learn one by listening to a paired remote (`remote learn` on serial: press a group button and an arrow near the bridge, then `remote save`); it keeps that ID in its own flash and never prints or serves it. Without one, it borrows the ID that HD_Remote_Clone's firmware keeps in the board's flash (read only), so the other easy way to try it is to flash it onto one of HD_Remote_Clone's boards: `pio run -t upload --upload-port COMx`. HD_Remote_Clone's own firmware goes back on with its `pio run -e handheld -t upload`, and its saved settings are untouched. GPIO 4, the IR LED driver on those boards, is held low.
 
 ## Quick start
 
@@ -98,6 +99,10 @@ The ESP32 only joins **2.4 GHz** Wi-Fi.
 | `queue` / `clear` | Show the queue / drop jobs that haven't started |
 | `name [hostname]` | Show the network name, or set it (letters, digits and `-`, up to 32 characters; `name default` = `shade-bridge`). Takes effect after `reboot` |
 | `radio [on\|off]` | Show the radio state, or turn transmitting off (dry run) and on again; on at boot |
+| `remote` | Where the remote ID comes from: learned (and when), borrowed from HD_Remote_Clone, or none. The ID itself is never shown |
+| `remote learn` | Listen on ch 33 for up to 30 s for one remote's group command (press a group button, then an arrow). Nothing is sent meanwhile; queued commands wait. Prints what it heard (frames and groups, not the ID) |
+| `remote save` / `remote cancel` | Keep the remote just heard (stored in the bridge's own flash, used from then on) or drop it |
+| `remote forget` | Delete the learned ID; the bridge goes back to HD_Remote_Clone's, if the board has one |
 | `help`, `reboot` | |
 
 The shade commands use the same names as HD_Remote_Clone's firmware, and the web page and serial console share one queue.
@@ -109,7 +114,7 @@ The shade commands use the same names as HD_Remote_Clone's firmware, and the web
 | Endpoint | Purpose |
 |---|---|
 | `GET /` | The control page |
-| `GET /api/status` | Firmware version, network name (`wifi.host`), bridge clock (`time`, "HH:MM", "" until known) and time zone (`tz`), radio state (`live`, `off`, `no radio`, `no remote ID`), queue (with the waiting jobs' labels), last-sent positions, Wi-Fi details, activity log |
+| `GET /api/status` | Firmware version, network name (`wifi.host`), bridge clock (`time`, "HH:MM", "" until known) and time zone (`tz`), radio state (`live`, `off`, `no radio`, `no remote ID`), where the remote ID comes from (`remote`: `learned`, `borrowed` or `none`; `remote_learned`: the day, "YYYY-MM-DD" or ""), queue (with the waiting jobs' labels), last-sent positions, Wi-Fi details, activity log |
 | `GET /api/groups` | Shade type per group (`top-down` / `bottom-up`) |
 | `GET /api/presets` | Presets: `[{"name":…,"steps":[[mask,pos],…],"time":"22:30","on":true},…]` (`time` is "" with no schedule) |
 | `POST /api/grp` | `group=1..4\|all`, `dir=up\|down` (not used by the page) |
@@ -128,9 +133,10 @@ Errors come back as `400` (bad request), `404` (no such preset) or `429` (queue 
 ```
 src/main.cpp      serial console, setup and loop
 src/net.*         Wi-Fi client, saved settings, mDNS name
-src/radio.*       nRF24 transmitter, as HD_Remote_Clone's rf_tools.cpp
+src/radio.*       nRF24 sending and listening, as HD_Remote_Clone's rf_tools.cpp; which remote ID
+src/remote.*      learning a remote's ID by listening (`remote learn`)
 src/txqueue.*     send queue and presets kept in flash
-lib/bridgecore/   logic with no Arduino code, tested on the PC: the merge rule, hostname checking, schedule timing
+lib/bridgecore/   logic with no Arduino code, tested on the PC: the merge rule, hostname checking, schedule timing, "one remote heard"
 test/             host tests (`pio test -e native`)
 src/schedules.*   preset schedules, time zone, NTP clock
 src/version.h     firmware version
@@ -162,7 +168,7 @@ The frame formats and timings come from HD_Remote_Clone's [RF_PROTOCOL.md](https
 1. Schedules: "around now" (John, 2026-11-27) and the sun trigger. Design in [docs/FEATURE_EXPLORATION.md](docs/FEATURE_EXPLORATION.md#schedules-and-a-sun-trigger).
 2. Run the first user test and turn what the tester runs into into page changes: checklist in [docs/FEATURE_EXPLORATION.md](docs/FEATURE_EXPLORATION.md#first-user-test).
 3. Measure the miss rate over many more commands.
-4. Give the bridge a remote ID of its own, so it doesn't depend on HD_Remote_Clone's firmware having set one up on the board. Pairing needs IR at each shade from a few inches away, which a bridge fixed in one place can't do; John's idea of learning an ID by listening to a paired remote avoids that, and for a user with no working remote, the original App Bridge paired with a press of the shade's own button instead of IR: [docs/FEATURE_EXPLORATION.md](docs/FEATURE_EXPLORATION.md#clone-id-learn-a-remotes-id-by-listening).
+4. Give the bridge a remote ID of its own, so it doesn't depend on HD_Remote_Clone's firmware having set one up on the board. Learning one from a remote (`remote learn`, serial) works (John, 2026-12-09); whether the page gets a button waits for the login and form-post security work. Pairing needs IR at each shade from a few inches away, which a bridge fixed in one place can't do; John's idea of learning an ID by listening to a paired remote avoids that, and for a user with no working remote, the original App Bridge paired with a press of the shade's own button instead of IR: [docs/FEATURE_EXPLORATION.md](docs/FEATURE_EXPLORATION.md#clone-id-learn-a-remotes-id-by-listening).
 5. Decide what moves into HD_Remote_Clone, and how.
 
 ## License

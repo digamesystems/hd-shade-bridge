@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Shade bridge prototype: Wi-Fi setup over serial, a web page for positions,
-// presets and their daily schedules, and a send queue that the loop steps
-// (it waits only while a command is on air). Frames go out on an nRF24 when
+// presets and their daily schedules, a send queue that the loop steps (it
+// waits only while a command is on air), and learning a remote's ID by
+// listening to it (`remote learn`). Frames go out on an nRF24 when
 // one is fitted and HD_Remote_Clone has stored a remote ID on the board;
 // otherwise they're printed instead (dry run).
 //
@@ -10,6 +11,7 @@
 #include <Arduino.h>
 #include "net.h"
 #include "radio.h"
+#include "remote.h"
 #include "schedules.h"
 #include <schedule.h>
 #include "txqueue.h"
@@ -43,6 +45,10 @@ static void printHelp() {
       "  clear                 drop queued jobs\n"
       "Radio:\n"
       "  radio [on|off]        show the radio, or turn transmitting on/off (off = dry run)\n"
+      "  remote                where the remote ID comes from (the ID is never shown)\n"
+      "  remote learn          listen up to 30 s for a paired remote's group command\n"
+      "  remote save | cancel  keep or drop the remote just heard\n"
+      "  remote forget         delete the learned ID (back to HD_Remote_Clone's, if any)\n"
       "Other: help, reboot\n",
       FW_VERSION, radio::state());
 }
@@ -160,6 +166,17 @@ static void handleCommand(String line) {
     if (sub == "on" || sub == "off") radio::setEnabled(sub == "on");
     else if (!sub.isEmpty()) return report(txq::BAD);
     Serial.printf("Radio: %s\n", radio::state());
+  } else if (cmd == "remote") {
+    String sub = nextWord(rest);
+    sub.toLowerCase();
+    if (sub.isEmpty()) remote::printStatus();
+    else if (sub == "learn") remote::learn();
+    else if (sub == "save") remote::save();
+    else if (sub == "cancel") remote::cancel();
+    else if (sub == "forget") {
+      radio::forgetLearned();
+      remote::printStatus();
+    } else Serial.println("Usage: remote [learn|save|cancel|forget]");
   } else if (cmd == "reboot") {
     Serial.println("Rebooting...");
     delay(100);
@@ -211,7 +228,8 @@ void setup() {
 void loop() {
   pollSerial();
   net::poll();
-  txq::poll();
+  remote::poll();
+  if (!remote::listening()) txq::poll();  // nothing is sent while listening
   sched::poll();
   web::poll();
 }

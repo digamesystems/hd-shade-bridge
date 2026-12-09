@@ -285,7 +285,8 @@ async function refresh(){
   $('#net').textContent=s.wifi.host+' · '+s.wifi.ssid+' · '+s.wifi.rssi+' dBm · ch '+s.wifi.ch+' · '+s.wifi.ip;
   $('#dry').hidden=!s.dry_run;
   $('#tzb').hidden=!!s.tz;
-  $('#ver').textContent='Shade bridge '+s.version+' · radio '+s.radio+' · '+
+  $('#ver').textContent='Shade bridge '+s.version+' · radio '+s.radio+
+    (s.remote==='learned'?' (learned remote)':s.remote==='borrowed'?' (borrowed remote)':'')+' · '+
     (!s.tz?'time zone not set':s.time?'bridge time '+clock(s.time):'waiting for the time');
   $('#why').textContent=s.radio==='off'?'transmit turned off on serial':(s.radio||'no radio');
   s.pos.forEach((p,i)=>{

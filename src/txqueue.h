@@ -3,7 +3,8 @@
 // through radio.* when it's live; in dry run they're printed instead.
 //
 // Web, serial and schedule requests enqueue jobs and return at once; poll()
-// steps through them from loop(). In dry run nothing blocks; with the radio
+// steps through them from loop(), except while `remote learn` listens (they
+// wait). In dry run nothing blocks; with the radio
 // live, poll() sends a whole command at once, as HD_Remote_Clone does (up to
 // about 1.8 s), and the web server and console wait for it.
 // A job is a short list of steps, each repeating one 5-byte Platinum

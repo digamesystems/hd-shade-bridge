@@ -9,7 +9,7 @@ Ideas being explored for the bridge, and what's been built of them. Each one say
 | [Combine commands](#combine-commands-to-save-air-time) | Yes: waiting positions to the same target share one frame, and a newer target replaces a waiting one. Host-tested, checked on the board, confirmed live by John | Keep merging on | A new target while a shade is moving; masks `0F` and `FF` untried for positions |
 | [First user test](#first-user-test) | A checklist of what to watch | — | Results not yet recorded |
 | [Schedules and a sun trigger](#schedules-and-a-sun-trigger) | One daily clock time per preset, with NTP and a time zone set from the page. Checked over the API in dry run; page controls confirmed by John | Every preset can be scheduled; clock time first; "around now" later; no follow-up resend; tests use SJC | Not built: "around now", the sun-elevation trigger, learning the threshold. For John: location setup, how the threshold is learned, what happens at sunset |
-| [Clone ID](#clone-id-learn-a-remotes-id-by-listening) | No | — (John is leaning towards it; he envisions the bridge with no IR emitter) | Picking the right remote; which groups it can move; shared identity; where it's stored; the RF rule for listening; misuse; which sources to accept. [No working remote](#no-working-remote): pairing without IR, as the App Bridge did with the shade's button (frame unknown; a test is proposed for HD_Remote_Clone) |
+| [Clone ID](#clone-id-learn-a-remotes-id-by-listening) | Learning over serial: rule host-tested; confirmed working on the board by John (0.5.6, 2026-12-09) | Serial only for now; the learned ID comes first; group commands only. (John sees the bridge with no IR emitter) | A page button (after the security work); which groups it can move; shared identity; which sources to accept. [No working remote](#no-working-remote): pairing without IR, as the App Bridge did with the shade's button (frame unknown; a test is proposed for HD_Remote_Clone) |
 
 ## Combine commands to save air time
 
@@ -171,6 +171,14 @@ Background: the original Platinum App Bridge timed scenes on the bridge itself, 
 - What learning should accept as the source. An original Platinum remote is the main case; HD_Remote_Clone's handheld sends the same frames. An original Platinum App Bridge pairs by "room ID", and HD_Remote_Clone hasn't tested position frames with that kind of ID.
 - How many remotes a shade can store is unknown (HD_Remote_Clone open item); a copied ID uses no extra slot, an own ID would.
 - Whether adding an ID to a shade leaves its existing remotes working hasn't been recorded in a test.
+
+**Decided (John, 2026-12-09), when the build started:**
+
+- **Serial only for now.** Learning starts from the serial console; the page gets no button until the login and form-post security work is done.
+- **The learned ID comes first.** With a learned ID and HD_Remote_Clone's borrowed one both on the board, the bridge sends with the learned one; deleting it goes back to the borrowed one.
+- **Group commands only.** Learning accepts only group-command frames (`ID ID 20 GG AA`); red-mode presses and other frames don't count.
+
+**Built (2026-12-09, fw 0.5.6): learning over serial.** `remote learn` listens on ch 33 for up to 30 s with HD_Remote_Clone's receive settings (`applyCommon()` + `applyRx()` in its `rf_tools.cpp`); nothing is sent meanwhile, and queued commands wait. The rule for "one remote heard" is `bridge::LearnTally` in [lib/bridgecore/src/learn.cpp](../lib/bridgecore/src/learn.cpp): at least 10 group frames from one ID, and no second ID with half that many (Proposed, Claude: the numbers are a starting point). It ends early 1.5 s after the press once that's met. The result is printed with the groups heard (not the ID), and says if it's the ID already in use; `remote save` keeps it in the bridge's own namespace (`bridge`/`rid`, with the day learned), `remote cancel` drops it, `remote forget` deletes it. `/api/status` and the page footer say where the ID comes from (learned, borrowed or none), never the ID. Evidence: the rule is host-tested (12 tests, [test/test_native_learn](../test/test_native_learn/test_main.cpp)); learning confirmed working on the handheld by John (0.5.6, 2026-12-09: "It works"). For that test, 0.5.6 printed the ID heard on serial so John could check it (his instruction); 0.5.7 removes that again (John, 2026-12-09); flashed the same day, its result not yet seen.
 
 ### No working remote
 

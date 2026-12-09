@@ -57,7 +57,8 @@ static int parseGroup(const String &g) {  // 1..4, 0 = all, -1 = bad
 static void handleStatus() {
   if (!authed()) return;
   String j = "{\"version\":\"" FW_VERSION "\",\"dry_run\":" + String(radio::live() ? "false" : "true") + ",\"radio\":\"" +
-             radio::state() + "\",\"uptime\":" + String(millis() / 1000);
+             radio::state() + "\",\"remote\":\"" + radio::idSource() + "\",\"remote_learned\":\"" +
+             radio::learnedOn() + "\",\"uptime\":" + String(millis() / 1000);
   // Bridge clock (local, "HH:MM"), "" until the time is known; time zone, "" if not set.
   char hhmm[6];
   bridge::formatClock(sched::nowMinute(), hhmm);

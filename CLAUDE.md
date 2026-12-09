@@ -1,6 +1,6 @@
 # HD Shade Bridge
 
-An ESP32 that serves a phone-friendly web page for Hunter Douglas **Platinum** shades on the home network: drag a shade's rail to set its position, run and save presets. A companion to [HD_Remote_Clone](https://github.com/digamesystems/HD_Remote_Clone) (local checkout not assumed; read it through `gh`), and may move into it. Currently a **dry run**: every command goes through the real send queue with the real frames and timings, but frames are printed on serial instead of sent by an nRF24.
+An ESP32 that serves a phone-friendly web page for Hunter Douglas **Platinum** shades on the home network: drag a shade's rail to set its position, run and save presets. A companion to [HD_Remote_Clone](https://github.com/digamesystems/HD_Remote_Clone) (local checkout not assumed; read it through `gh`), and may move into it. It sends through an nRF24 when one is fitted and a remote ID is present (live on HD_Remote_Clone's handheld since 2026-11-26); otherwise, or after `radio off`, it's a **dry run**: every command goes through the real send queue with the real frames and timings, but frames are printed on serial instead.
 
 This file holds rules and stable facts only. Status, plans and results live in the docs (see **Where things live**); record new findings there, not here.
 
@@ -28,7 +28,7 @@ This file holds rules and stable facts only. Status, plans and results live in t
   - Each claim names its evidence and date, e.g. "✅ working: host-tested; seen on the board in dry run (2026-11-27); confirmed by John on the shades (2026-11-27)". Until then, say what it is: "built, not yet tested", "flashed, not yet tried".
   - The doc scan checks this too: a ✅ or "working" with no named evidence is stale.
 - **Decisions come only from John.** Record a project decision (docs, this file, commit messages, code comments, memory) only when John states it directly ("decided", "go with X", or an equally clear instruction). Discussion, a question, or agreeing something is reasonable is not a decision; if something looks decided, quote the wording to record and ask. Attribute ideas and decisions with name and date, e.g. "Idea (John, 2026-11-25)"; label Claude's input "Proposed (Claude)" or "Recommended (Claude)". Facts John reports are observations, recorded as reported.
-- **Host-testable logic in `lib/bridgecore/`** (as HD_Remote_Clone's `lib/hdcore/`): code with no Arduino calls, with Unity tests under `test/test_native_*`. The merge rule, hostname checking and schedule timing are there; sun-position code goes there too, if built.
+- **Host-testable logic in `lib/bridgecore/`** (as HD_Remote_Clone's `lib/hdcore/`): code with no Arduino calls, with Unity tests under `test/test_native_*`. The merge rule, hostname checking, schedule timing and the "one remote heard" rule for learning are there; sun-position code goes there too, if built.
 - **Test location** (John, 2026-11-27): tests that need a place on Earth use San José International Airport (SJC, about 37.36° N, 121.93° W). Never John's home coordinates: they stay in the board's flash, out of this public repo.
 - **Licensing:** `GPL-2.0-or-later` (`LICENSE`), matching HD_Remote_Clone's firmware so code can move between them. Every new source file starts with `// SPDX-License-Identifier: GPL-2.0-or-later` (`#` for scripts).
 
@@ -51,20 +51,21 @@ This file holds rules and stable facts only. Status, plans and results live in t
 | Frame layouts: `ID ID 20 GG A1/A2` then `21/22`; `ID ID 50 MM PP` then `32 MM PP` | `src/txqueue.cpp` | `lib/hdcore/src/hd_rf.cpp` `groupPayload()`, `positionPayload()` |
 | Timings: group 300 + 330 ms; position 1490 + 300 ms; phase order | `src/txqueue.cpp` `GRP_*`, `POS*` | `src/main.cpp` `kGroupHoldMs`, `kGroupTailMs`; `hd_rf.h` `kPosPhase1Ms`, `kPosPhase2Ms` |
 | Pins CE 17 / CSN 5 (VSPI), RF24 library version | `src/radio.cpp`, `platformio.ini` | `include/pins.h`, `platformio.ini` |
+| Receive settings for learning a remote (same air settings, ch 33, reading pipe 0 on `E7E7E7`, in the same order) | `src/radio.cpp` `startListening()` | `src/rf_tools.cpp` `applyCommon()`, `applyRx()`, `Config` defaults |
 
 Report the HD_Remote_Clone commit checked against, and update the "Checked against" line at the top of `src/radio.cpp`.
 
-**Not RF protocol: queue merging** (John, 2026-11-26: keep it on). Merging chooses which commands to send (groups headed for the same position share one frame, a newer target replaces a waiting one); every frame it produces is one HD_Remote_Clone's `pos` sends the same way, e.g. `pos 0A 255`. The remote ID comes from HD_Remote_Clone's own flash namespace (`hd`/`rid`, read-only) and is never printed or served.
+**Not RF protocol: queue merging** (John, 2026-11-26: keep it on). Merging chooses which commands to send (groups headed for the same position share one frame, a newer target replaces a waiting one); every frame it produces is one HD_Remote_Clone's `pos` sends the same way, e.g. `pos 0A 255`. The remote ID is one learned from a remote (`remote learn`; the bridge's own namespace `bridge`/`rid`) or else HD_Remote_Clone's (`hd`/`rid`, read-only); the learned one comes first (John, 2026-12-09). Neither is ever printed or served. Learning only listens, so it doesn't change what goes on air, but its receive settings are copied from HD_Remote_Clone and checked like the rest.
 
 ## Shades (stable facts)
 - Every shade has **one moving rail** (John, 2026-11-25). **Top-down**: fabric from the top of the window down to the rail. **Bottom-up**: fabric from the bottom up to the rail.
 - Groups 1 and 3 are top-down, 2 and 4 bottom-up; `GROUP_TYPE` in `src/web.cpp` is the source of truth.
 - A position is the **rail's height**, 0 at the bottom to 255 at the top, on both types: bottom-up confirmed by HD_Remote_Clone's test (group 4, 2026-11-18), top-down from this bridge (groups 1 and 3, John, 2026-11-26). The page's drawing is right for both.
 
-## Safety (applies once frames are really sent)
+## Safety (frames have really been sent since 2026-11-26)
 - **Remote IDs are private:** never commit one (the repo is public). Redact as `xx xx` / `yy yy`, as HD_Remote_Clone does.
 - Any transmit path keeps HD_Remote_Clone's **5 s cap** on a single send; never Master Reset an original remote.
-- The page has no login by default (`web pass` sets one, over plain HTTP). Revisit before the bridge moves real shades.
+- The page has no login by default (`web pass` sets one, over plain HTTP), and form posts aren't checked for where they came from. The bridge moves real shades now, so this is overdue; John put the form-post fix off until later (2026-11-27). Anything that changes the remote ID (learning) stays off the page until it's done (John, 2026-12-09).
 
 ## Where things live
 | Topic | File |
@@ -72,7 +73,9 @@ Report the HD_Remote_Clone commit checked against, and update the "Checked again
 | Status, page, serial commands, Web API, open questions, next steps | `README.md` |
 | Ideas being explored, and what's built of them | `docs/FEATURE_EXPLORATION.md` |
 | Send queue, presets in flash | `src/txqueue.*` |
-| The merge rule, hostname checking, schedule timing (host-tested) | `lib/bridgecore/src/`, `test/test_native_*/` |
+| The merge rule, hostname checking, schedule timing, "one remote heard" (host-tested) | `lib/bridgecore/src/`, `test/test_native_*/` |
+| Learning a remote's ID over serial (Clone ID; not `learn.h`: that's the library's) | `src/remote.*` |
+| nRF24 sending and listening, which remote ID is used | `src/radio.*` |
 | HTTP routes, login, shade types | `src/web.*` |
 | The page (HTML/CSS/JS in one string) | `src/page.h` |
 | Serial console, setup, loop | `src/main.cpp` |
