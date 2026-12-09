@@ -136,7 +136,7 @@ async function post(path,data,errEl){
   const el=errEl||$('#msg');el.textContent='';
   let j;
   try{
-    const r=await fetch(path,{method:'POST',body:new URLSearchParams(data)});
+    const r=await fetch(path,{method:'POST',headers:{'X-Shade-Bridge':'1'},body:new URLSearchParams(data)});
     j=await r.json().catch(()=>({ok:r.ok}));
     if(!j.ok) el.textContent=j.error||('Request failed ('+r.status+')');
   }catch(e){j={ok:false};el.textContent='No response from the bridge';}
@@ -286,7 +286,7 @@ async function refresh(){
   $('#dry').hidden=!s.dry_run;
   $('#tzb').hidden=!!s.tz;
   $('#ver').textContent='Shade bridge '+s.version+' · radio '+s.radio+
-    (s.remote==='learned'?' (learned remote)':s.remote==='borrowed'?' (borrowed remote)':'')+' · '+
+    (s.remote==='learned'?' (learned remote)':s.remote==='borrowed'?' (borrowed remote)':'')+' · '+(s.login?'':'no login set · ')+
     (!s.tz?'time zone not set':s.time?'bridge time '+clock(s.time):'waiting for the time');
   $('#why').textContent=s.radio==='off'?'transmit turned off on serial':(s.radio||'no radio');
   s.pos.forEach((p,i)=>{

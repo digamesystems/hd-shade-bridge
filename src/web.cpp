@@ -6,6 +6,7 @@
 #include "page.h"
 #include "radio.h"
 #include "schedules.h"
+#include <hostcheck.h>
 #include <schedule.h>
 #include "version.h"
 #include "txqueue.h"
@@ -31,8 +32,26 @@ static String esc(const String &s) {
   return o;
 }
 
-// HTTP Basic auth when a web password is set ('web pass <pw>' on serial).
+// Every handler starts here; false means a reply has been sent.
+// 1. The request must be addressed to the bridge by its IP or hostname
+//    (bridge::hostAllowed), which blocks DNS rebinding.
+// 2. A POST must carry "X-Shade-Bridge: 1". A page on another site can't add
+//    that header without the browser first asking the bridge's permission
+//    (a CORS preflight), which the bridge never grants, so other sites can't
+//    send commands through a browser on the home network.
+// 3. HTTP Basic auth when a web password is set ('web pass <pw>' on serial).
+static const char *const REQ_HEADER = "X-Shade-Bridge";
+
 static bool authed() {
+  if (!bridge::hostAllowed(server.hostHeader().c_str(), net::hostname().c_str(),
+                           WiFi.localIP().toString().c_str())) {
+    server.send(403, "application/json", "{\"ok\":false,\"error\":\"Use the bridge's own address\"}");
+    return false;
+  }
+  if (server.method() == HTTP_POST && server.header(REQ_HEADER) != "1") {
+    server.send(403, "application/json", "{\"ok\":false,\"error\":\"Missing X-Shade-Bridge header\"}");
+    return false;
+  }
   String pw = net::webPassword();
   if (pw.isEmpty() || server.authenticate("admin", pw.c_str())) return true;
   server.requestAuthentication(BASIC_AUTH, "Shade bridge");
@@ -58,7 +77,7 @@ static void handleStatus() {
   if (!authed()) return;
   String j = "{\"version\":\"" FW_VERSION "\",\"dry_run\":" + String(radio::live() ? "false" : "true") + ",\"radio\":\"" +
              radio::state() + "\",\"remote\":\"" + radio::idSource() + "\",\"remote_learned\":\"" +
-             radio::learnedOn() + "\",\"uptime\":" + String(millis() / 1000);
+             radio::learnedOn() + "\",\"login\":" + String(net::webPassword().isEmpty() ? "false" : "true") + ",\"uptime\":" + String(millis() / 1000);
   // Bridge clock (local, "HH:MM"), "" until the time is known; time zone, "" if not set.
   char hhmm[6];
   bridge::formatClock(sched::nowMinute(), hhmm);
@@ -161,6 +180,8 @@ static void handlePos() {
 
 void begin() {
   if (started) return;
+  static const char *headers[] = {REQ_HEADER};
+  server.collectHeaders(headers, 1);
   server.on("/", HTTP_GET, [] {
     if (!authed()) return;
     server.send_P(200, "text/html", PAGE_HTML);

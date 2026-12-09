@@ -9,11 +9,12 @@ This file holds rules and stable facts only. Status, plans and results live in t
   - **"d"**: deploy. **First run the RF check** (see **RF protocol**): if anything differs from HD_Remote_Clone, stop, report it, and don't upload. Then close any serial monitor (below), `pio run -t upload` (builds first; a failed build uploads nothing), then reopen the monitor in its own window: `Start-Process pio -ArgumentList 'device','monitor' -WorkingDirectory <repo>`. Then check the board over HTTP (below).
   - **"c"**: commit all current changes with a descriptive message. Run `pio run` first and halt if it fails: never commit a broken build. The **doc scan** (below) must have been done for every commit, docs-only ones included (John, 2026-11-27): do it now if not. If they touch `lib/` or `test/`, run "t1" too and halt if it fails (John, 2026-11-27).
   - **"t1"**: host tests, `pio test -e native` (outside the sandbox). Needs MSYS2's g++ on the PC.
+  - **"t2"** (John, 2026-12-09): board tests, run from the PC against a flashed board over the network, never in CI: `python scripts/t2_web.py <board address>` (outside the sandbox; `BRIDGE_WEB_PASS` if a login is set). They must change nothing on the board and move no shade.
   - **"p"**: push to `origin/main` (**public** repo digamesystems/hd-shade-bridge). No CI yet. Before pushing, run the attribution check (see **Credit others**) on everything the push adds or changes (John, 2026-12-09); halt and fix if one is missing, and say what was checked.
 - **Serial port:** `upload_port` / `monitor_port` in `platformio.ini` (COM11). The number changes if the board is plugged into another USB port: if COM11 is missing, look for the "Silicon Labs CP210x" entry (`Get-CimInstance Win32_PnPEntity`) and ask before changing `platformio.ini`. Run every `pio` command (builds too) and any serial access **outside the Bash sandbox**: inside it the port reads as missing.
 - **Build errors** `ranlib`/`ar: unable to rename … File exists`: the repo is in Dropbox, and Windows Defender scanning new files was the likely cause. Check that `.pio/` still has Dropbox's ignore marker and Defender's exclusion, and retry the build.
 - **Closing the serial monitor** (John, 2026-11-26): close a running `pio device monitor` whenever the serial port is needed (upload, reading the console, sending a command) without asking, and reopen it afterwards. Use exactly `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/close-monitor.ps1` from the repo root (PowerShell tool); that command is allowed in `.claude/settings.json`, and the script stops nothing but `pio device monitor` processes.
-- **Checking on the board:** after flashing, exercise the change over the JSON API with `curl` (outside the sandbox) at the board's address (`wifi status` on serial prints it; `http://<hostname>.local/` also works). Clean up test data afterwards and say what was left changed.
+- **Checking on the board:** after flashing, exercise the change over the JSON API with `curl` (outside the sandbox) at the board's address (`wifi status` on serial prints it; `http://<hostname>.local/` also works). `POST`s need `-H 'X-Shade-Bridge: 1'`. Clean up test data afterwards and say what was left changed.
 - **Images in the repo** (John, 2026-12-09): use the images John gives as they are; he manages any edits to them.
 - **Firmware version** (John, 2026-11-26): `FW_VERSION` in `src/version.h`, `X.Y.Z`; bump the last number with each new feature or user-visible fix. A change with no visible effect (a refactor, tests) doesn't bump it.
 - **Doc scan after every change** (John, 2026-11-26): before calling a change done or committing it, read the docs against the code as it now is and fix whatever is stale, in the same change:
@@ -63,7 +64,7 @@ Report the HD_Remote_Clone commit checked against, and update the "Checked again
 ## Safety
 - **Remote IDs are private:** never commit one (the repo is public). Redact as `xx xx` / `yy yy`, as HD_Remote_Clone does.
 - Any transmit path keeps HD_Remote_Clone's **5 s cap** on a single send; never Master Reset an original remote.
-- The page has no login by default and doesn't check where form posts come from; the fix is postponed (John, 2026-11-27). Learning a remote stays off the page until it's done (John, 2026-12-09).
+- The page's login stays optional (John, 2026-12-09); the page says when none is set. Other websites are blocked (John, 2026-12-09: build it): every request must name the bridge's IP or hostname (`bridge::hostAllowed`), and every `POST` must carry `X-Shade-Bridge: 1`. Learning a remote stays off the page until the security work is done (John, 2026-12-09).
 
 ## Where things live
 | Topic | File |
@@ -71,10 +72,10 @@ Report the HD_Remote_Clone commit checked against, and update the "Checked again
 | Status, page, serial commands, Web API, open questions, next steps | `README.md` |
 | Ideas being explored, and what's built of them | `docs/FEATURE_EXPLORATION.md` |
 | Send queue, presets in flash | `src/txqueue.*` |
-| The merge rule, hostname checking, schedule timing, "one remote heard" (host-tested) | `lib/bridgecore/src/`, `test/test_native_*/` |
+| The merge rule, hostname checking, Host header checking, schedule timing, "one remote heard" (host-tested) | `lib/bridgecore/src/`, `test/test_native_*/` |
 | Learning a remote's ID over serial (Clone ID; not `learn.h`: that's the library's) | `src/remote.*` |
 | nRF24 sending and listening, which remote ID is used | `src/radio.*` |
-| HTTP routes, login, shade types | `src/web.*` |
+| HTTP routes, login, Host and header checks, shade types | `src/web.*` |
 | The page (HTML/CSS/JS in one string) | `src/page.h` |
 | Serial console, setup, loop | `src/main.cpp` |
 | Wi-Fi, saved settings, hostname, mDNS | `src/net.*` |

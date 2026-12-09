@@ -10,7 +10,7 @@ An experiment: a simple phone-and-tablet web UI for Hunter Douglas **Platinum Te
 - **What goes on air:** exactly what HD_Remote_Clone's firmware sends, sent the same way (frames, timings, channels), through an nRF24, with a remote ID learned from a paired remote (`remote learn`) or, failing that, the one HD_Remote_Clone stored on the same board. Without a radio or an ID it's a dry run: the frames are printed on serial instead.
 - **The page mirrors the shades:** it offers only controls whose result it can draw, so there are no up/down arrows. The positions it shows are the last ones sent; the shades don't report back.
 - **One queue:** the page, the serial console and the schedules all add to one send queue. A position command takes about 1.8 s on air. Waiting positions are merged, so groups headed for the same position share one frame.
-- **Setup:** Wi-Fi is set over serial once; after that the board needs only USB power. The page has no login unless `web pass` sets one, and it's plain HTTP.
+- **Setup:** Wi-Fi is set over serial once; after that the board needs only USB power. The page has no login unless `web pass` sets one, and it's plain HTTP. From 0.5.8 the bridge answers only requests addressed to its own IP or name, and commands need a header other websites can't add (board-tested, 2026-12-09).
 - **Where it runs and what's shown working:** see the Status table below; each row names its evidence.
 
 ## Goals
@@ -30,6 +30,7 @@ An experiment: a simple phone-and-tablet web UI for Hunter Douglas **Platinum Te
 | Presets: run, save from the page's positions, delete; kept in flash | ✅ working: save, replace, delete, error cases and survival across a reboot checked over the API on the board (2026-11-25); saved and run from the page by John (2026-11-26) |
 | Network name, set over serial (`name`), kept in flash | ✅ working: on the handheld, set to `shade-test`, rebooted, found as `shade-test.local` while `shade-bridge.local` was gone, then set back (2026-11-27). Confirmed working by John (2026-11-27) |
 | Schedules: a daily clock time for any preset, kept in flash; time from NTP in a time zone set from the page | ✅ working on the handheld, checked over the API in dry run (2026-11-27): time zone set, the bridge's clock matched the PC's, a preset fired in its minute through the queue, schedules and zone survived a reboot, and nothing fired after a reboot inside a schedule's minute. The page's controls confirmed by John on PC and phone (2026-11-27) |
+| Blocking other websites: requests must name the bridge's own IP or hostname, and every `POST` must carry `X-Shade-Bridge: 1` | ✅ working on the handheld (0.5.8, 2026-12-09): the Host rule host-tested (6 tests); the board test (`scripts/t2_web.py`) passed all 23 checks, login ones included with a temporary password, after finding all 11 gaps it looks for on 0.5.7. The page's own use after the change (moving shades, the "no login set" footer) not yet tried |
 | Remote ID | Borrowed from HD_Remote_Clone's flash on the same board, unless one has been learned |
 | Learning a remote's ID by listening (`remote learn`, serial only), kept in the bridge's own flash and used ahead of the borrowed one | ✅ working: the "one remote heard" rule host-tested (12 tests); learning confirmed working on the handheld by John (0.5.6, 2026-12-09). 0.5.7 stops printing the ID heard: flashed (2026-12-09), result not yet seen (it needs a learn) |
 
@@ -63,6 +64,7 @@ Needs [PlatformIO](https://platformio.org/). `platformio.ini` expects the board 
 pio run -t upload      # build and flash
 pio device monitor     # serial console, 115200 baud
 pio test -e native     # host tests (needs a C++ compiler on the PC, e.g. MSYS2's g++)
+python scripts/t2_web.py <board address>   # board test of the web server's checks, over the network
 ```
 
 Then, in the console:
@@ -109,12 +111,12 @@ The shade commands use the same names as HD_Remote_Clone's firmware, and the web
 
 ## Web API
 
-`POST` bodies are form-encoded. Commands are queued and answered with `202` straight away, except while a command is on air: the board can't answer then, so a request waits up to about 1.8 s. The queue holds 16 commands; when it's full, commands get `429`. The page polls `/api/status` every second for the queue and the log.
+`POST` bodies are form-encoded, and every `POST` must carry the header `X-Shade-Bridge: 1` (the page sends it), or it's refused with `403`. Every request, `GET`s included, must be addressed to the bridge's IP, its hostname, or the hostname with a local suffix (`.local`, `.lan`, `.home`, `.home.arpa`, `.internal`, `.localdomain`); any other `Host` gets `403`. Why: a web page on another site can't add that header without the bridge's permission, which it never gives, and the Host check stops a site from pointing its own name at the bridge (DNS rebinding). Commands are queued and answered with `202` straight away, except while a command is on air: the board can't answer then, so a request waits up to about 1.8 s. The queue holds 16 commands; when it's full, commands get `429`. The page polls `/api/status` every second for the queue and the log.
 
 | Endpoint | Purpose |
 |---|---|
 | `GET /` | The control page |
-| `GET /api/status` | Firmware version, network name (`wifi.host`), bridge clock (`time`, "HH:MM", "" until known) and time zone (`tz`), radio state (`live`, `off`, `no radio`, `no remote ID`), where the remote ID comes from (`remote`: `learned`, `borrowed` or `none`; `remote_learned`: the day, "YYYY-MM-DD" or ""), queue (with the waiting jobs' labels), last-sent positions, Wi-Fi details, activity log |
+| `GET /api/status` | Firmware version, network name (`wifi.host`), bridge clock (`time`, "HH:MM", "" until known) and time zone (`tz`), radio state (`live`, `off`, `no radio`, `no remote ID`), where the remote ID comes from (`remote`: `learned`, `borrowed` or `none`; `remote_learned`: the day, "YYYY-MM-DD" or ""), whether a login is set (`login`; the page footer says "no login set" when not), queue (with the waiting jobs' labels), last-sent positions, Wi-Fi details, activity log |
 | `GET /api/groups` | Shade type per group (`top-down` / `bottom-up`) |
 | `GET /api/presets` | Presets: `[{"name":…,"steps":[[mask,pos],…],"time":"22:30","on":true},…]` (`time` is "" with no schedule) |
 | `POST /api/grp` | `group=1..4\|all`, `dir=up\|down` (not used by the page) |
@@ -136,11 +138,12 @@ src/net.*         Wi-Fi client, saved settings, mDNS name
 src/radio.*       nRF24 sending and listening, as HD_Remote_Clone's rf_tools.cpp; which remote ID
 src/remote.*      learning a remote's ID by listening (`remote learn`)
 src/txqueue.*     send queue and presets kept in flash
-lib/bridgecore/   logic with no Arduino code, tested on the PC: the merge rule, hostname checking, schedule timing, "one remote heard"
+lib/bridgecore/   logic with no Arduino code, tested on the PC: the merge rule, hostname checking, which Host headers are accepted, schedule timing, "one remote heard"
 test/             host tests (`pio test -e native`)
+scripts/t2_web.py board test over the network: Host and header checks, login; changes nothing, moves no shade
 src/schedules.*   preset schedules, time zone, NTP clock
 src/version.h     firmware version
-src/web.*         HTTP routes, optional login, shade types
+src/web.*         HTTP routes, optional login, Host and header checks, shade types
 src/page.h        the page: HTML, CSS and script in one string
 ```
 
@@ -160,7 +163,7 @@ The frame formats and timings come from HD_Remote_Clone's [RF_PROTOCOL.md](https
 ## Assumptions and open questions
 
 - **Position is the rail's height** on both shade types: 0 at the bottom, 255 at the top. Confirmed on bottom-up shades by HD_Remote_Clone's test (group 4, 2026-11-18) and on top-down shades from this bridge: Sunset put groups 1 and 3 where the page draws them (John, 2026-11-26). So the page's drawing is right for both types. This answers open item 1 in HD_Remote_Clone's feature ideas.
-- **No password by default.** The page is open to anyone on the network until `web pass` is set, and the login travels unencrypted over plain HTTP. That was acceptable for a dry run; now that the bridge can move real shades, it needs rethinking.
+- **No password by default.** The page is open to anyone on the network until `web pass` is set, and the login travels unencrypted over plain HTTP. The login stays optional, and the page says when none is set (John, 2026-12-09). Other websites opened in a browser on the network are a separate risk: from 0.5.8 they're blocked by the Host check and the required header (see Web API); host-tested and board-tested (2026-12-09).
 - **Wi-Fi and the shade radio share 2.4 GHz.** The shades use 2433, 2452 and 2471 MHz, which overlap Wi-Fi channels 6 and 11. In the first test (2026-11-26, Wi-Fi on channel 11) 10 preset runs in a row arrived with Wi-Fi running on the same board. The bridge gets little Wi-Fi traffic beyond the page's own requests (John), so busy Wi-Fi isn't a concern. A miss rate over many more commands hasn't been measured; HD_Remote_Clone saw about 1 miss in 35 group commands without Wi-Fi.
 
 ## Next steps
@@ -168,7 +171,7 @@ The frame formats and timings come from HD_Remote_Clone's [RF_PROTOCOL.md](https
 1. Schedules: "around now" (John, 2026-11-27) and the sun trigger. Design in [docs/FEATURE_EXPLORATION.md](docs/FEATURE_EXPLORATION.md#schedules-and-a-sun-trigger).
 2. Run the first user test and turn what the tester runs into into page changes: checklist in [docs/FEATURE_EXPLORATION.md](docs/FEATURE_EXPLORATION.md#first-user-test).
 3. Measure the miss rate over many more commands.
-4. Give the bridge a remote ID of its own, so it doesn't depend on HD_Remote_Clone's firmware having set one up on the board. Learning one from a remote (`remote learn`, serial) works (John, 2026-12-09); whether the page gets a button waits for the login and form-post security work. Pairing needs IR at each shade from a few inches away, which a bridge fixed in one place can't do; John's idea of learning an ID by listening to a paired remote avoids that, and for a user with no working remote, the original App Bridge paired with a press of the shade's own button instead of IR: [docs/FEATURE_EXPLORATION.md](docs/FEATURE_EXPLORATION.md#clone-id-learn-a-remotes-id-by-listening).
+4. Give the bridge a remote ID of its own, so it doesn't depend on HD_Remote_Clone's firmware having set one up on the board. Learning one from a remote (`remote learn`, serial) works (John, 2026-12-09); whether the page gets a button waits for the security work (cross-site blocking in 0.5.8, board-tested 2026-12-09). Pairing needs IR at each shade from a few inches away, which a bridge fixed in one place can't do; John's idea of learning an ID by listening to a paired remote avoids that, and for a user with no working remote, the original App Bridge paired with a press of the shade's own button instead of IR: [docs/FEATURE_EXPLORATION.md](docs/FEATURE_EXPLORATION.md#clone-id-learn-a-remotes-id-by-listening).
 5. Decide what moves into HD_Remote_Clone, and how.
 
 ## License

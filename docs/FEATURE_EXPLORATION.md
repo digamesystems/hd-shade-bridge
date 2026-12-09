@@ -9,7 +9,7 @@ Ideas being explored for the bridge, and what's been built of them. Each one say
 | [Combine commands](#combine-commands-to-save-air-time) | Yes: waiting positions to the same target share one frame, and a newer target replaces a waiting one. Host-tested, checked on the board, confirmed live by John | Keep merging on | A new target while a shade is moving; masks `0F` and `FF` untried for positions |
 | [First user test](#first-user-test) | A checklist of what to watch | — | Results not yet recorded |
 | [Schedules and a sun trigger](#schedules-and-a-sun-trigger) | One daily clock time per preset, with NTP and a time zone set from the page. Checked over the API in dry run; page controls confirmed by John | Every preset can be scheduled; clock time first; "around now" later; no follow-up resend; tests use SJC | Not built: "around now", the sun-elevation trigger, learning the threshold. For John: location setup, how the threshold is learned, what happens at sunset |
-| [Clone ID](#clone-id-learn-a-remotes-id-by-listening) | Learning over serial: rule host-tested; confirmed working on the board by John (0.5.6, 2026-12-09) | Serial only for now; the learned ID comes first; group commands only. (John sees the bridge with no IR emitter) | A page button (after the security work); which groups it can move; shared identity; which sources to accept. [No working remote](#no-working-remote): pairing without IR, as the App Bridge did with the shade's button (frame unknown; a test is proposed for HD_Remote_Clone) |
+| [Clone ID](#clone-id-learn-a-remotes-id-by-listening) | Learning over serial: rule host-tested; confirmed working on the board by John (0.5.6, 2026-12-09) | Serial only for now; the learned ID comes first; group commands only. (John sees the bridge with no IR emitter) | A page button (after the security work: cross-site blocking in 0.5.8, board-tested 2026-12-09); which groups it can move; shared identity; which sources to accept. [No working remote](#no-working-remote): pairing without IR, as the App Bridge did with the shade's button (frame unknown; a test is proposed for HD_Remote_Clone) |
 
 ## Combine commands to save air time
 
@@ -87,7 +87,7 @@ One frame carries one position, so only commands with the same target can share 
 - **Learning the trigger** (his idea): when someone sets the shades for glare, the time tells the bridge where the sun is, so the threshold can be learned instead of entered.
 - **The user's own command wins** (his view at the time): if someone moves a shade after a scheduled preset fires, the schedule's follow-up resend leaves that group alone. Moot since John decided on no resend (below).
 - **No replay after a reboot** (his current inclination): a missed event isn't sent late; the bridge waits for the next scheduled change, since people may have used the handheld meanwhile.
-- **Decided:** tests use San José International Airport (SJC) as their location, never the house's coordinates. The form-post security fix waits until later.
+- **Decided:** tests use San José International Airport (SJC) as their location, never the house's coordinates. The form-post security fix waits until later (built 2026-12-09, fw 0.5.8: see the README's Web API).
 
 **Decided (John, 2026-11-27):**
 
@@ -164,7 +164,7 @@ Background: the original Platinum App Bridge timed scenes on the bridge itself, 
 | Shared identity | As now, and as the manual's "duplicate remote": the bridge can't be removed from a shade without removing that remote too | Accept it, or later offer an own-ID route, with the ID paired from the handheld (HD_Remote_Clone's `id`, then `pair` at each shade) |
 | Where it's stored | The bridge must not write HD_Remote_Clone's `hd` namespace | Its own namespace (e.g. `bridge`/`rid`), used ahead of the borrowed `hd` ID; shown only as a fingerprint, never the ID itself (the repo is public) |
 | The RF rule | Listening doesn't change what goes on air, but how the radio is set up to listen should still come from HD_Remote_Clone's receive mode, and the send settings must be restored before every command | `prepare()` already re-applies the send settings before each command; copy the receive setup from HD_Remote_Clone and add it to the RF check |
-| Misuse | A page anyone on the LAN can open would become a one-tap way to copy any remote in range, a neighbour's included | Learning only in a short window the user starts; consider requiring the `web pass` login, or a press on the board itself, to start it. Ties in with the postponed form-post security fix |
+| Misuse | A page anyone on the LAN can open would become a one-tap way to copy any remote in range, a neighbour's included | Learning only in a short window the user starts; consider requiring the `web pass` login, or a press on the board itself, to start it. Ties in with the form-post security fix (in 0.5.8, board-tested 2026-12-09) |
 
 **Open:**
 
