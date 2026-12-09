@@ -147,7 +147,7 @@ The frame formats and timings come from HD_Remote_Clone's [RF_PROTOCOL.md](https
 | Command | Frames (`ID ID MODE GROUP ACTION`) |
 |---|---|
 | Group up / down | `20 GG A1` / `A2` for 300 ms, then `21` / `22` for 330 ms |
-| Position | `50 MM PP` for 1490 ms, then `32 MM PP` for 300 ms |
+| Position | `50 MM PP` for 1490 ms, then `32 MM PP` for 300 ms (identified by spitcool's research on the Platinum App Bridge; see below) |
 
 `GG` is `01/02/04/08` for groups 1–4 or `FF` for All; `MM` is a group mask; `PP` is the position, 0–255.
 
@@ -171,4 +171,4 @@ Copyright © 2026 John Price.
 
 Licensed under the GNU General Public License, version 2 or (at your option) any later version (`GPL-2.0-or-later`), the same as HD_Remote_Clone's firmware, so code can move between the two projects. See [LICENSE](LICENSE). Source files carry an `SPDX-License-Identifier` line.
 
-Protocol facts (frame formats and timings) come from HD_Remote_Clone's documentation, which credits [spitcool/hd-platinum-rf](https://github.com/spitcool/hd-platinum-rf) for the original RF research.
+Protocol facts (frame formats and timings) come from HD_Remote_Clone's documentation. The original RF research is Christopher Spitler's [spitcool/hd-platinum-rf](https://github.com/spitcool/hd-platinum-rf) (docs licensed CC-BY-SA-4.0 OR AGPL-3.0-or-later): it identified the Platinum frames, including the absolute-position frames (`50`/`32`) this bridge sends, and its findings on how the original App Bridge pairs shades are summarised, in our own words, in [docs/FEATURE_EXPLORATION.md](docs/FEATURE_EXPLORATION.md#no-working-remote).

@@ -17,7 +17,7 @@ Ideas being explored for the bridge, and what's been built of them. Each one say
 
 **Why it matters.** Every position command is about 1.8 s on air (`50` frames for 1490 ms, then `32` frames for 300 ms), and the queue sends one at a time. Setting all four groups one by one takes about 7.2 s; as one command it takes 1.8 s.
 
-**What it rests on.** HD_Remote_Clone's shade test of 2026-11-18 ([RF_PROTOCOL.md](https://github.com/digamesystems/HD_Remote_Clone/blob/main/docs/RF_PROTOCOL.md#absolute-position-experimental)):
+**What it rests on.** The absolute-position frames themselves come from Christopher Spitler's research on the Platinum App Bridge ([spitcool/hd-platinum-rf](https://github.com/spitcool/hd-platinum-rf)). HD_Remote_Clone's shade test of 2026-11-18 ([RF_PROTOCOL.md](https://github.com/digamesystems/HD_Remote_Clone/blob/main/docs/RF_PROTOCOL.md#absolute-position-experimental)):
 
 - A position frame's mask bits combine: `06` addresses groups 2 and 3 together.
 - Positions are absolute, and each shade travels to the target on its own. So a later target for a group makes an earlier one that hasn't been sent pointless.
@@ -184,7 +184,7 @@ Background: the original Platinum App Bridge timed scenes on the bridge itself, 
 
 The guide gives this as the step for every motorized product the app supports; a room holds up to 8 shades of one type, each synced on its own. **John's shades have a manual up/down button on the rail** (John, 2026-12-09), so this route is open in his house.
 
-**What goes on air during Sync is unknown.** From [spitcool/hd-platinum-rf](https://github.com/spitcool/hd-platinum-rf) (`docs/lab-log.md`, 2026-10-24; `docs/rf-protocol.md`): the App Bridge doesn't talk to shades directly. It sends its own RF mode (250 kbps, around 2440 MHz) to the Platinum Repeater, which contains an nRF24 and relays to the shades. spitcool captured the bridge's Sync packets and made an already-paired shade jog with Sync plus its button; enrolling a new identity didn't jog, and the repeater's shade-facing Sync frame hasn't been captured. Their RF doc lists setup and enrollment among unknown commands.
+**What goes on air during Sync is unknown.** From Christopher Spitler's [spitcool/hd-platinum-rf](https://github.com/spitcool/hd-platinum-rf) (`docs/lab-log.md`, 2026-10-24 entries; `docs/rf-protocol.md`; read at commit `fb3e91b`; docs licensed CC-BY-SA-4.0 OR AGPL-3.0-or-later; summarised here in our own words): the App Bridge doesn't talk to shades directly. It sends its own RF mode (250 kbps, around 2440 MHz) to the Platinum Repeater, which contains an nRF24 and relays to the shades. spitcool captured the bridge's Sync packets and made an already-paired shade jog with Sync plus its button; enrolling a new identity didn't jog, and the repeater's shade-facing Sync frame hasn't been captured. Their RF doc lists setup and enrollment among unknown commands.
 
 **Options for a user with no working remote (Proposed, Claude):**
 
