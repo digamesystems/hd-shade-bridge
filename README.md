@@ -4,7 +4,7 @@ An experiment: a simple phone-and-tablet web UI for Hunter Douglas **Platinum Te
 
 > Personal hobby project. Not affiliated with or endorsed by Hunter Douglas. "Hunter Douglas" and "Platinum" are their trademarks and are used here only to say what this works with.
 
-**TL;DR (summary checked 2026-12-02)**
+**TL;DR (summary checked 2026-12-09)**
 
 - **What it is:** ESP32 firmware that serves a page on the home Wi-Fi. On it you drag a shade group's rail to set its position, run, save and delete presets, and give any preset a daily time. No app and no cloud.
 - **What goes on air:** exactly what HD_Remote_Clone's firmware sends, sent the same way (frames, timings, channels), through an nRF24 and with the remote ID HD_Remote_Clone stored on the same board. Without a radio or an ID it's a dry run: the frames are printed on serial instead.
