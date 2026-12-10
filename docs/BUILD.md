@@ -18,7 +18,7 @@ This page is the short path. What the bridge does and why is in the [README](../
 | Part | Qty | Notes |
 |---|---|---|
 | ESP32-DevKitC (ESP32-WROOM-32) | 1 | Not a WROVER board: WROVER modules use GPIO 16/17 for PSRAM, and GPIO 17 drives the radio here |
-| nRF24L01+ module, 2×4 header, PCB antenna | 1 | Cheap modules are often clones, and some don't work I found these to work pretty well: [nRF24 module from Amazon](https://www.amazon.com/dp/B0DTHPTV9F?ref_=ppx_hzsearch_conn_dt_b_fed_asin_title_2) |
+| nRF24L01+ module, 2×4 header, PCB antenna | 1 | Cheap modules are often clones, and some don't work. I found these to work pretty well: [nRF24 module from Amazon](https://www.amazon.com/dp/B0DTHPTV9F) |
 | 10 µF capacitor | 1 | Across the module's VCC and GND. Recommended: it steadies the module's supply. The author's breadboard worked without one (John, 2026-12-10), but other boards and modules may not |
 | Jumper wires | 8 | 7 if you leave IRQ off. Female-to-female from the module straight to the dev board's pins, or female-to-male into a screw-terminal breakout board for the ESP32 (the author's build). The module's header doesn't plug into a breadboard |
 | USB cable, and a USB power supply | 1 each | A phone charger is fine once it's set up |
