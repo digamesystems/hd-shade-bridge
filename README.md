@@ -39,7 +39,7 @@ The bridge transmits when it finds an nRF24 and a remote ID: one learned from a 
 
 ## The page
 
-<img src="docs/screenshot-dark.png" width="560" alt="Shade bridge page in dark theme: four group columns, GRP 1 to GRP 4, each a window graphic with its percentage closed; the fabric is dragged to set the position; groups 1 and 3 drawn top-down, groups 2 and 4 bottom-up. Below: preset buttons (Waketime, Sunset, Afternoon Sun, merged), each listing its groups and percentages, with Waketime scheduled for 5:30 AM daily and Afternoon Sun for 12:50 PM daily; an Edit button; a Save current positions as a preset panel; and the top of the Activity card">
+<img src="docs/screenshot-dark.png" width="560" alt="Shade bridge page in dark theme: four group columns, each headed by its name (livingroom-mid, bedroom-mid, livingroom-sides, bedroom-sides) with its group number and type beneath (GRP 1 Top-down, GRP 2 Bottom-up, GRP 3 Top-down, GRP 4 Bottom-up), the percentage the fabric covers, and a window graphic whose fabric is dragged to set the position: hanging from the top for groups 1 and 3, rising from the bottom for 2 and 4. Below: preset buttons (Bedtime, Waketime, Sunset), each listing its groups and percentages and its daily time (9:00 PM, 5:30 AM, 2:00 PM), an Edit button, and a Save current positions as a preset panel">
 
 The page follows the device's light or dark setting.
 
