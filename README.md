@@ -141,7 +141,7 @@ src/radio.*       nRF24 sending and listening, as HD_Remote_Clone's rf_tools.cpp
 src/remote.*      learning a remote's ID by listening (`remote learn`)
 src/txqueue.*     send queue and presets kept in flash
 lib/bridgecore/   logic with no Arduino code, tested on the PC: the merge rule, hostname checking, which Host headers are accepted, schedule timing, "one remote heard"
-test/             host tests (`pio test -e native`)
+test/             host tests (`pio test -e native`); GitHub Actions runs them on every push (.github/workflows/host-tests.yml)
 scripts/t2_web.py board test over the network: Host and header checks, login; changes nothing, moves no shade
 src/schedules.*   preset schedules, time zone, NTP clock
 src/version.h     firmware version
