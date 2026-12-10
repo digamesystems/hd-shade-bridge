@@ -43,7 +43,7 @@ int commanded(int g);  // last commanded position for group 1..4, -1 if unknown
 // (HD_Remote_Clone's); after that they're ordinary presets, and can be deleted.
 static const int MAX_PRESETS = 12;
 static const int PRESET_NAME_MAX = 24;
-void beginPresets();  // load from flash; call once from setup()
+bool beginPresets();  // load from flash; call once from setup(). True if it just added the example presets
 int presetCount();
 const char *presetName(int i);
 int presetSteps(int i);

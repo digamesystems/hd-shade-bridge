@@ -41,8 +41,9 @@ struct Preset {
   uint8_t n;
   PosStep steps[MAX_PRESET_STEPS];
 };
-// Seeded on first boot: the same values as the HD firmware's bedtime /
-// waketime / sunset commands.
+// Seeded on first boot as examples: the same values as the HD firmware's
+// bedtime / waketime / sunset commands (John, 2026-12-10: keep all three,
+// positions unchanged). sched::addExampleTimes() gives them paused times.
 static const Preset DEFAULT_PRESETS[] = {
     {"Bedtime", 2, {{0x08, 255}, {0x02, 255}}},
     {"Waketime", 3, {{0x08, 128}, {0x02, 40}, {0x05, 255}}},
@@ -323,15 +324,16 @@ static bool validStore() {
   return true;
 }
 
-void beginPresets() {
+bool beginPresets() {
   presetPrefs.begin("presets", false);
   // isKey() first: avoids a NOT_FOUND log line on first boot.
   bool loaded = presetPrefs.isKey(PRESET_KEY) && presetPrefs.getBytesLength(PRESET_KEY) == sizeof(store) &&
                 presetPrefs.getBytes(PRESET_KEY, &store, sizeof(store)) == sizeof(store) && validStore();
-  if (loaded) return;
+  if (loaded) return false;
   memset(&store, 0, sizeof(store));
   for (const Preset &p : DEFAULT_PRESETS) store.p[store.n++] = p;
   if (!storePresets()) log("couldn't save the default presets to flash");
+  return true;
 }
 
 int presetCount() { return store.n; }

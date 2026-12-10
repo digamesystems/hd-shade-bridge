@@ -62,6 +62,7 @@ background:var(--rail);box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .presets button{text-align:left;padding:10px 12px;overflow-wrap:anywhere}
 .presets small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
 .presets .when{color:var(--acc)}
+.presets .when.paused{color:var(--mute)}
 .pedit{display:flex;flex-direction:column;gap:4px;padding:10px 12px}
 .pedit .pname{font-weight:600;overflow-wrap:anywhere}
 .pedit small{color:var(--mute);font-size:12px}
@@ -70,6 +71,8 @@ background:var(--rail);box-shadow:0 1px 3px rgba(0,0,0,.3)}
 border-radius:8px;padding:6px 8px}
 .pedit label.on{display:flex;align-items:center;gap:4px;font-size:13px}
 .pedit .del{margin-left:auto;color:var(--err);border-color:var(--err)}
+.pedit .upd{margin-left:auto}
+.pedit .upd+.del{margin-left:0}
 .tzb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
 .empty{color:var(--mute);font-size:13px}
 details.save{margin-top:10px;padding:0}
@@ -104,8 +107,9 @@ shades together) it's the rail's height. It shows what was last sent: the shades
 <div class="banner tzb" id="tzb" hidden><span>Schedules need this bridge's time zone.</span>
 <button class="ghost" id="tzset">Use this device's</button><span class="err" id="tzerr"></span></div>
 <div class="presets" id="presets"></div>
-<p class="hint" id="edithint" hidden>Give a preset a time and tick Daily to run it every day at that time; clear the
-time to remove it. Tap Done when finished.</p>
+<p class="hint" id="edithint" hidden>Give a preset a time and tick Daily to run it every day at that time; untick
+Daily to pause it, or clear the time to remove it. To change a preset's positions, set its shades above, then tap
+its Update. Tap Done when finished.</p>
 <details class="card save" id="save">
 <summary>Save current positions as a preset</summary>
 <form id="saveform" autocomplete="off">
@@ -220,13 +224,14 @@ function renderPresets(){
     if(editing){box.appendChild(editCard(p));return;}
     const b=document.createElement('button'), s=document.createElement('small');
     b.append(p.name);s.textContent=stepText(p.steps);b.appendChild(s);
-    if(p.time&&p.on){const w=document.createElement('small');w.className='when';
-      w.textContent='⏰ '+clock(p.time)+' daily';b.appendChild(w);}
+    // A paused time still shows, faintly: new boards' example presets come with one.
+    if(p.time){const w=document.createElement('small');w.className=p.on?'when':'when paused';
+      w.textContent='⏰ '+clock(p.time)+(p.on?' daily':', paused');b.appendChild(w);}
     b.onclick=()=>post('/api/preset',{name:p.name});
     box.appendChild(b);
   });
 }
-// Edit mode: a preset's daily time, on or off, and Delete.
+// Edit mode: a preset's daily time, on or off, Update and Delete.
 function editCard(p){
   const c=document.createElement('div');c.className='card pedit';
   const n=document.createElement('div');n.className='pname';n.textContent=p.name;
@@ -237,14 +242,28 @@ function editCard(p){
   const l=document.createElement('label');l.className='on';
   const on=document.createElement('input');on.type='checkbox';on.checked=!!p.time&&p.on;on.disabled=!p.time;
   l.append(on,' Daily');
+  // Update: store the positions last sent to this preset's groups (same groups,
+  // same name: its schedule and place in the list stay). To change which groups
+  // it sets, save it again from the panel below under the same name.
+  const pg=G.filter(g=>p.steps.some(([m])=>m&(1<<(g-1))));
+  const u=document.createElement('button');u.className='ghost upd';u.textContent='Update';
+  u.title='Save the positions last sent to '+pg.map(g=>'G'+g).join(', ')+' into this preset';
   const d=document.createElement('button');d.className='ghost del';d.textContent='Delete';
   const err=document.createElement('div');err.className='err';
   const save=async()=>{if((await post('/api/preset/schedule',{name:p.name,time:t.value,on:on.checked?1:0},err)).ok)loadPresets();};
   t.onchange=()=>{if(t.value&&!p.time)on.checked=true;save();};
   on.onchange=save;
+  u.onclick=async()=>{
+    err.textContent='';
+    const unknown=pg.filter(g=>!(cur[g]>=0));
+    if(unknown.length){err.textContent='Set '+unknown.map(gname).join(', ')+' first: no position sent yet';return;}
+    if(!confirm('Update preset "'+p.name+'" to the positions last sent?\n'+pg.map(g=>'G'+g+' '+lbl(g,cur[g])).join(', ')))return;
+    let groups=0;pg.forEach(g=>groups|=1<<(g-1));
+    if((await post('/api/preset/save',{name:p.name,groups,replace:1},err)).ok)loadPresets();
+  };
   d.onclick=async()=>{if(!confirm('Delete preset "'+p.name+'"?'))return;
     if((await post('/api/preset/delete',{name:p.name},err)).ok)loadPresets();};
-  row.append(t,l,d);c.append(n,s,row,err);
+  row.append(t,l,u,d);c.append(n,s,row,err);
   return c;
 }
 // One tap: this phone's time zone (an IANA name such as America/Los_Angeles).

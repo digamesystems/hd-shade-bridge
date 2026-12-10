@@ -105,8 +105,17 @@ bool set(const String &preset, int minute, bool on) {
   store.e[i].on = on ? 1 : 0;
   char hhmm[6];
   bridge::formatClock(minute, hhmm);
-  txq::log("schedule: %s at %s, %s", store.e[i].preset, hhmm, on ? "on" : "off");
+  txq::log("schedule: %s at %s, %s", store.e[i].preset, hhmm, on ? "daily" : "paused");
   return save();
+}
+
+void addExampleTimes() {
+  static const struct {
+    const char *preset;
+    int16_t minute;
+  } EXAMPLES[] = {{"Waketime", 6 * 60}, {"Sunset", 18 * 60}, {"Bedtime", 22 * 60}};
+  for (const auto &x : EXAMPLES)
+    if (minuteFor(x.preset) < 0) set(x.preset, x.minute, false);
 }
 
 void forget(const String &preset) {

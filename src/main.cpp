@@ -44,7 +44,7 @@ static void printHelp() {
       "  pos <mask> <0-255>    mask in hex, group bits 01-08, e.g. 05 = groups 1+3\n"
       "  presets               list presets (saved and deleted on the web page)\n"
       "  preset <name>         run a preset; a name alone works too, e.g. bedtime\n"
-      "  schedule <HH:MM|on|off|clear> <preset>   a preset's daily time\n"
+      "  schedule <HH:MM|on|off|clear> <preset>   a preset's daily time; off pauses it\n"
       "  tz [zone]             show or set the time zone, e.g. America/Los_Angeles\n"
       "  queue                 what's sending and queued\n"
       "  clear                 drop queued jobs\n"
@@ -152,7 +152,7 @@ static void handleCommand(String line) {
       char hhmm[6];
       bridge::formatClock(sched::minuteFor(name), hhmm);
       Serial.printf("  %-24s %-28s %s%s\n", name.c_str(), txq::presetSummary(i).c_str(), hhmm,
-                    hhmm[0] ? (sched::isOn(name) ? " daily" : " (off)") : "");
+                    hhmm[0] ? (sched::isOn(name) ? " daily" : " paused") : "");
     }
   } else if (cmd == "preset") {
     rest.trim();
@@ -260,10 +260,11 @@ void setup() {
   delay(200);
   Serial.printf("\n\nShade bridge %s  -  type 'help'\n", FW_VERSION);
   shadegroups::begin();  // before the presets: see shadegroups.cpp
-  txq::beginPresets();
+  bool newPresets = txq::beginPresets();
   radio::begin();
   net::begin(HOSTNAME, web::begin);
   sched::begin();
+  if (newPresets) sched::addExampleTimes();  // a new board: example times, paused
   Serial.print("> ");
 }
 

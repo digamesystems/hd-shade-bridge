@@ -29,4 +29,9 @@ bool set(const String &preset, int minute, bool on);
 // Removes a preset's schedule (when the preset is deleted).
 void forget(const String &preset);
 
+// After the example presets are added on a new board: gives each a daily
+// time, paused, so they show what they're for without moving anything
+// (John, 2026-12-10). Leaves a preset that already has a schedule alone.
+void addExampleTimes();
+
 }  // namespace sched
