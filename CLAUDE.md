@@ -71,6 +71,7 @@ Report the HD_Remote_Clone commit checked against, and update the "Checked again
 |---|---|
 | Status, page, serial commands, Web API, open questions, next steps | `README.md` |
 | Ideas being explored, and what's built of them | `docs/FEATURE_EXPLORATION.md` |
+| Building a bridge from parts, for others | `docs/BUILD.md` |
 | Send queue, presets in flash | `src/txqueue.*` |
 | The merge rule, hostname checking, Host header checking, schedule timing, "one remote heard" (host-tested) | `lib/bridgecore/src/`, `test/test_native_*/` |
 | Learning a remote's ID over serial (Clone ID; not `learn.h`: that's the library's) | `src/remote.*` |

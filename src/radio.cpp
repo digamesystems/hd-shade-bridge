@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Checked against HD_Remote_Clone 69d5519 (2026-12-09; RF code unchanged since 30e0c3f): src/rf_tools.cpp
+// Checked against HD_Remote_Clone 69d5519 (2026-12-10; RF code unchanged since 30e0c3f): src/rf_tools.cpp
 // prepareWake(), rotateBurst(), sendGroup(), sendPosition(), applyCommon(), applyRx(); include/pins.h.
 #include "radio.h"
 #include <Preferences.h>

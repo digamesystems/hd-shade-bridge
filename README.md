@@ -26,7 +26,7 @@ An experiment: a simple phone-and-tablet web UI for Hunter Douglas **Platinum Te
 | Wi-Fi setup over the serial console, credentials kept in the ESP32's flash | ✅ working: set up by John on the dev module and the handheld; reconnected after every flash and reboot checked over the API since 2026-11-25, and after a move to a phone charger (John, 2026-11-26) |
 | Web page and JSON API | ✅ working: used from a phone and a desktop browser; runs on its own from a phone charger after setup (2026-11-26) |
 | Send queue with HD_Remote_Clone's frame timings, merging waiting positions | ✅ working: host-tested (11 tests); merging checked on the board in dry run (2026-11-27) and live from a preset saved on the page (0.5.2, John, 2026-11-27). Marked working on 2026-11-26 before any of that; corrected |
-| Sending over an nRF24, exactly as HD_Remote_Clone does | ✅ working on HD_Remote_Clone's handheld: Bedtime and a preset saved from the page (Afternoon Sun), alternated 5 times each, with no misses (John, 2026-11-26) |
+| Sending over an nRF24, exactly as HD_Remote_Clone does | ✅ working on HD_Remote_Clone's handheld: Bedtime and a preset saved from the page (Afternoon Sun), alternated 5 times each, with no misses (John, 2026-11-26). On HD_Remote_Clone's old breadboard with its IR parts removed (an ESP32 dev board on a screw-terminal breakout, the nRF24 on jumpers, no 10 µF capacitor): works fine, as reported by John (0.5.8, 2026-12-10) |
 | Presets: run, save from the page's positions, delete; kept in flash | ✅ working: save, replace, delete, error cases and survival across a reboot checked over the API on the board (2026-11-25); saved and run from the page by John (2026-11-26) |
 | Network name, set over serial (`name`), kept in flash | ✅ working: on the handheld, set to `shade-test`, rebooted, found as `shade-test.local` while `shade-bridge.local` was gone, then set back (2026-11-27). Confirmed working by John (2026-11-27) |
 | Schedules: a daily clock time for any preset, kept in flash; time from NTP in a time zone set from the page | ✅ working on the handheld, checked over the API in dry run (2026-11-27): time zone set, the bridge's clock matched the PC's, a preset fired in its minute through the queue, schedules and zone survived a reboot, and nothing fired after a reboot inside a schedule's minute. The page's controls confirmed by John on PC and phone (2026-11-27) |
@@ -51,6 +51,8 @@ The page follows the device's light or dark setting.
 Positions shown are the last ones *sent*. The shades only receive, so there's no way to read where they actually are.
 
 ## Hardware
+
+To build one from parts (an ESP32 dev board, an nRF24L01+ module, a capacitor and jumpers), see [docs/BUILD.md](docs/BUILD.md).
 
 Any ESP32 dev board with Wi-Fi works for the dry run. This one is developed on an ESP32-DevKitC-style board (ESP32-D0WDQ6, 4 MB flash, CP2102 USB-serial) using PlatformIO's `esp32dev` profile.
 
