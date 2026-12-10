@@ -46,10 +46,6 @@ Follow HD_Remote_Clone's [WIRING.md](https://github.com/digamesystems/HD_Remote_
 
 Recommended: solder or clip the 10 µF capacitor across VCC and GND at the module, stripe (−) to GND. Keep the wires short (under about 15 cm).
 
-## Tell it your shade types
-
-The page draws each group as top-down (fabric hanging from the top) or bottom-up (fabric rising from the bottom). The types are set in the firmware, for the author's house: groups 1 and 3 top-down, 2 and 4 bottom-up. Before building, edit `GROUP_TYPE` near the top of [src/web.cpp](../src/web.cpp) to match your groups. A wrong type doesn't send anything different; the page just draws the shade upside down.
-
 ## Flash the firmware
 
 ```
@@ -73,6 +69,19 @@ wifi connect
 ```
 
 The board prints its address when it connects, and remembers the network. `http://shade-bridge.local/` usually works too (some Android phones don't resolve `.local` names). A DHCP reservation on your router keeps the address fixed. To run more than one bridge, give each its own name with `name <hostname>` and `reboot`.
+
+## Set up your groups
+
+The page draws each group as top-down (fabric hanging from the top), bottom-up (fabric rising from the bottom) or mixed. A new bridge starts with every group mixed: it shows only the rail and its height, which is right whatever shades the group holds. Tell it what each group is, and give it a name if you like:
+
+```
+group 1 type top-down
+group 2 type bottom-up
+group 2 name bedroom south
+groups
+```
+
+Leave a group `mixed` if it holds both kinds. The type only changes the drawing: what's sent is the rail's height either way. Reload the page to see the changes. This is separate from Wi-Fi: you can do it, or change it, any time.
 
 ## Learn your remote's ID
 

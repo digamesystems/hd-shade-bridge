@@ -5,7 +5,7 @@
 //   GET  /api/status    version, radio, clock and time zone, queue, commanded
 //                       positions, Wi-Fi, activity log
 //   GET  /api/presets   preset names, steps and schedules
-//   GET  /api/groups    shade type per group (top-down / bottom-up)
+//   GET  /api/groups    type (top-down / bottom-up / mixed) and name per group
 //   POST /api/grp       group=1..4|all  dir=up|down
 //   POST /api/pos       group=1..4      pos=0..255
 //   POST /api/preset    name=<preset>

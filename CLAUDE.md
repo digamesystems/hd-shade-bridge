@@ -58,7 +58,7 @@ Report the HD_Remote_Clone commit checked against, and update the "Checked again
 
 ## Shades (stable facts)
 - Every shade has **one moving rail** (John, 2026-11-25). **Top-down**: fabric from the top of the window down to the rail. **Bottom-up**: fabric from the bottom up to the rail.
-- Groups 1 and 3 are top-down, 2 and 4 bottom-up; `GROUP_TYPE` in `src/web.cpp` is the source of truth.
+- In John's house groups 1 and 3 are top-down, 2 and 4 bottom-up. Each board keeps its own types and names in flash, set over serial (`src/shadegroups.*`); a new board starts all **mixed** (John, 2026-12-10). A group may hold both types (John, 2026-12-10).
 - A position is the **rail's height**, 0 at the bottom to 255 at the top, on both types (evidence: README, "Assumptions and open questions").
 
 ## Safety
@@ -73,10 +73,11 @@ Report the HD_Remote_Clone commit checked against, and update the "Checked again
 | Ideas being explored, and what's built of them | `docs/FEATURE_EXPLORATION.md` |
 | Building a bridge from parts, for others | `docs/BUILD.md` |
 | Send queue, presets in flash | `src/txqueue.*` |
-| The merge rule, hostname checking, Host header checking, schedule timing, "one remote heard" (host-tested) | `lib/bridgecore/src/`, `test/test_native_*/` |
+| The merge rule, hostname checking, Host header checking, schedule timing, "one remote heard", group types and names (host-tested) | `lib/bridgecore/src/`, `test/test_native_*/` |
 | Learning a remote's ID over serial (Clone ID; not `learn.h`: that's the library's) | `src/remote.*` |
 | nRF24 sending and listening, which remote ID is used | `src/radio.*` |
-| HTTP routes, login, Host and header checks, shade types | `src/web.*` |
+| HTTP routes, login, Host and header checks | `src/web.*` |
+| Group types and names | `src/shadegroups.*`; rules in `lib/bridgecore/src/groups.*` |
 | The page (HTML/CSS/JS in one string) | `src/page.h` |
 | Serial console, setup, loop | `src/main.cpp` |
 | Wi-Fi, saved settings, hostname, mDNS | `src/net.*` |

@@ -6,6 +6,7 @@
 #include "page.h"
 #include "radio.h"
 #include "schedules.h"
+#include "shadegroups.h"
 #include <hostcheck.h>
 #include <schedule.h>
 #include "version.h"
@@ -15,11 +16,6 @@ namespace web {
 
 static WebServer server(80);
 static bool started = false;
-
-// Which way each group's fabric hangs, for this house. Position values are
-// the moving rail's height (0 = bottom, 255 = top), so for a top-down shade
-// 255 is open, and for a bottom-up shade 0 is open.
-static const char *GROUP_TYPE[4] = {"top-down", "bottom-up", "top-down", "bottom-up"};
 
 static String esc(const String &s) {
   String o;
@@ -190,9 +186,13 @@ void begin() {
   server.on("/api/presets", HTTP_GET, handlePresets);
   server.on("/api/groups", HTTP_GET, [] {
     if (!authed()) return;
+    // Type and name per group, set over serial (shadegroups.*). Positions are the
+    // rail's height (0 = bottom, 255 = top) whatever the type: for a top-down
+    // shade 255 is open, for a bottom-up one 0 is, and a mixed group has both.
     String j = "[";
     for (int g = 1; g <= 4; g++)
-      j += String(g > 1 ? "," : "") + "{\"group\":" + String(g) + ",\"type\":\"" + GROUP_TYPE[g - 1] + "\"}";
+      j += String(g > 1 ? "," : "") + "{\"group\":" + String(g) + ",\"type\":\"" +
+           bridge::shadeTypeName(shadegroups::type(g)) + "\",\"name\":\"" + esc(shadegroups::name(g)) + "\"}";
     server.send(200, "application/json", j + "]");
   });
   server.on("/api/grp", HTTP_POST, handleGrp);

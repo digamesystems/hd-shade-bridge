@@ -4,13 +4,13 @@ An experiment: a simple phone-and-tablet web UI for Hunter Douglas **Platinum Te
 
 > Personal hobby project. Not affiliated with or endorsed by Hunter Douglas. "Hunter Douglas" and "Platinum" are their trademarks and are used here only to say what this works with.
 
-**TL;DR (summary checked 2026-12-09)**
+**TL;DR (summary checked 2026-12-10)**
 
 - **What it is:** ESP32 firmware that serves a page on the home Wi-Fi. On it you drag a shade group's rail to set its position, run, save and delete presets, and give any preset a daily time. No app and no cloud.
 - **What goes on air:** exactly what HD_Remote_Clone's firmware sends, sent the same way (frames, timings, channels), through an nRF24, with a remote ID learned from a paired remote (`remote learn`) or, failing that, the one HD_Remote_Clone stored on the same board. Without a radio or an ID it's a dry run: the frames are printed on serial instead.
 - **The page mirrors the shades:** it offers only controls whose result it can draw, so there are no up/down arrows. The positions it shows are the last ones sent; the shades don't report back.
 - **One queue:** the page, the serial console and the schedules all add to one send queue. A position command takes about 1.8 s on air. Waiting positions are merged, so groups headed for the same position share one frame.
-- **Setup:** Wi-Fi is set over serial once; after that the board needs only USB power. The page has no login unless `web pass` sets one, and it's plain HTTP. From 0.5.8 the bridge answers only requests addressed to its own IP or name, and commands need a header other websites can't add (board-tested, 2026-12-09).
+- **Setup:** Wi-Fi is set over serial once. Each group's shade type and name are also set over serial, as a separate task; after that the board needs only USB power. The page has no login unless `web pass` sets one, and it's plain HTTP. From 0.5.8 the bridge answers only requests addressed to its own IP or name, and commands need a header other websites can't add (board-tested, 2026-12-09).
 - **Where it runs and what's shown working:** see the Status table below; each row names its evidence.
 
 ## Goals
@@ -31,6 +31,7 @@ An experiment: a simple phone-and-tablet web UI for Hunter Douglas **Platinum Te
 | Network name, set over serial (`name`), kept in flash | ✅ working: on the handheld, set to `shade-test`, rebooted, found as `shade-test.local` while `shade-bridge.local` was gone, then set back (2026-11-27). Confirmed working by John (2026-11-27) |
 | Schedules: a daily clock time for any preset, kept in flash; time from NTP in a time zone set from the page | ✅ working on the handheld, checked over the API in dry run (2026-11-27): time zone set, the bridge's clock matched the PC's, a preset fired in its minute through the queue, schedules and zone survived a reboot, and nothing fired after a reboot inside a schedule's minute. The page's controls confirmed by John on PC and phone (2026-11-27) |
 | Blocking other websites: requests must name the bridge's own IP or hostname, and every `POST` must carry `X-Shade-Bridge: 1` | ✅ working on the handheld (0.5.8, 2026-12-09): the Host rule host-tested (6 tests); the board test (`scripts/t2_web.py`) passed all 23 checks, login ones included with a temporary password, after finding all 11 gaps it looks for on 0.5.7. The page used after the change, footer showing "no login set": confirmed by John (2026-12-09) |
+| Group types (top-down, bottom-up, mixed) and names, set over serial and kept in flash; a mixed group drawn as its rail only (0.5.9) | Flashed to the breadboard, the page not yet seen there: the type and name rules host-tested (9 tests); the page rendered in headless Edge against a mock API with one group of each type and a name holding `<b>`, `&` and quotes, shown as text; on the board (2026-12-10) the update kept the board's old types, a name and types set over serial showed in `/api/groups` and survived a reboot, bad group numbers, types and over-long names were refused, and the board test passed (21 checks) |
 | Remote ID | Borrowed from HD_Remote_Clone's flash on the same board, unless one has been learned |
 | Learning a remote's ID by listening (`remote learn`, serial only), kept in the bridge's own flash and used ahead of the borrowed one | ✅ working: the "one remote heard" rule host-tested (12 tests); learning confirmed working on the handheld by John (0.5.6, 2026-12-09). 0.5.7 stops printing the ID heard: flashed (2026-12-09), result not yet seen (it needs a learn) |
 
@@ -43,7 +44,7 @@ The bridge transmits when it finds an nRF24 and a remote ID: one learned from a 
 The page follows the device's light or dark setting.
 
 - **One column per group (GRP 1–4).** Each shows the shade as a window with its fabric, and the share of the window the fabric covers ("67%"). Drag the fabric's rail, or tap where you want it, and let go to send that position. Positions snap to whole percentages, so two shades that read the same % get exactly the same position, and a preset saved from them sends them in one frame. There are no up/down arrows: a group command runs a shade all the way to a limit without the page knowing, while a drag always shows where the rail was sent.
-- **Shade types.** In this house, groups 1 and 3 are top-down shades and groups 2 and 4 are bottom-up, so the fabric is drawn hanging from the top or rising from the bottom. The types are set in `GROUP_TYPE` in [src/web.cpp](src/web.cpp).
+- **Shade types and names.** Each group is drawn as top-down (fabric hanging from the top), bottom-up (fabric rising from the bottom) or mixed. A group can hold both kinds of shade, since nothing in the protocol stops it (John, 2026-12-10); a mixed group shows only its rail, and its figure is the rail's height ("rail 40%"), which is true for every shade in it. A group can also have a name, e.g. "Bedroom south", shown above "GRP 2". Both are set over serial (`group <n> type …`, `group <n> name …`) and kept in flash. A new board starts with every group mixed; a board that ran 0.5.8 or earlier keeps the types those versions had built in (this house's: groups 1 and 3 top-down, 2 and 4 bottom-up).
 - **Presets:** tap one to run it. To make one, set the shades with the drag controls, open **Save current positions as a preset**, give it a name and tick the groups it should set; unticked groups are left alone when it runs. Groups saved at the same position share one frame on air. **Edit** turns each preset into a card with its schedule (below) and a **Delete** button (asks to confirm); **Done** goes back. Up to 12 presets, names up to 24 characters, kept in the ESP32's flash. The first boot adds Bedtime, Waketime and Sunset, HD_Remote_Clone's presets; they can be deleted like any other.
 - **Schedules:** in **Edit**, each preset has a time and a **Daily** box: give it a time and it runs every day at that time (untick Daily to pause it); clear the time to remove it. A scheduled preset shows "⏰ 10:30 PM daily". The first time, a banner asks for the time zone: one tap takes the phone's. The footer shows the bridge's own clock, the easiest check that it's right. A schedule that's missed (the bridge was off, or rebooting) is skipped, not sent late; if the clocks go back, a time that happens twice runs once; if they go forward, a time that doesn't exist that night doesn't run. The bridge needs internet access for the time (NTP).
 - **Activity:** the queue (waiting commands listed in order), a progress bar, a log, and a button to clear the queue. With the radio live, the board can't answer the page while a command is on air (see [How it works](#how-it-works)), so the page doesn't show a command as sending: it pauses, then the log shows the command done. "Sending" and the moving progress bar only appear in dry run.
@@ -80,7 +81,7 @@ wifi connect
 
 The board prints its address when it connects. It also registers a name, `shade-bridge` unless you change it with `name <hostname>` and `reboot`, with your router and over mDNS, so `http://shade-bridge/` (or `http://shade-bridge.lan/`, depending on the router) and `http://shade-bridge.local/` usually work too; some Android phones don't resolve `.local` names. A DHCP reservation on the router keeps the address fixed. It reconnects on its own after a reboot or power cut.
 
-After setup the board needs only USB power: a phone charger will do. The serial console is only for setup (`wifi …`, `web pass`, `name`), `radio on|off`, and watching frames go out. Keep it off batteries: Wi-Fi is always on, which would drain a battery in about a day.
+After setup the board needs only USB power: a phone charger will do. The serial console is only for setup (`wifi …`, `web pass`, `name`, `group …`), `radio on|off`, and watching frames go out. Keep it off batteries: Wi-Fi is always on, which would drain a battery in about a day.
 
 The ESP32 only joins **2.4 GHz** Wi-Fi.
 
@@ -101,6 +102,9 @@ The ESP32 only joins **2.4 GHz** Wi-Fi.
 | `tz [zone]` | Show or set the time zone (e.g. `America/Los_Angeles`; US and Canadian zones and UTC), and show the bridge's clock |
 | `preset <name>` | Run a preset. A preset's name on its own also works, e.g. `bedtime` |
 | `queue` / `clear` | Show the queue / drop jobs that haven't started |
+| `groups` | Each group's type and name |
+| `group <1-4> type <top-down\|bottom-up\|mixed>` | How the page draws the group (`td` / `bu` also work); nothing sent changes. `mixed`: both kinds in one group |
+| `group <1-4> name [text]` | The group's name on the page, up to 24 characters; blank clears it |
 | `name [hostname]` | Show the network name, or set it (letters, digits and `-`, up to 32 characters; `name default` = `shade-bridge`). Takes effect after `reboot` |
 | `radio [on\|off]` | Show the radio state, or turn transmitting off (dry run) and on again; on at boot |
 | `remote` | Where the remote ID comes from: learned (and when), borrowed from HD_Remote_Clone, or none. The ID itself is never shown |
@@ -119,7 +123,7 @@ The shade commands use the same names as HD_Remote_Clone's firmware, and the web
 |---|---|
 | `GET /` | The control page |
 | `GET /api/status` | Firmware version, network name (`wifi.host`), bridge clock (`time`, "HH:MM", "" until known) and time zone (`tz`), radio state (`live`, `off`, `no radio`, `no remote ID`), where the remote ID comes from (`remote`: `learned`, `borrowed` or `none`; `remote_learned`: the day, "YYYY-MM-DD" or ""), whether a login is set (`login`; the page footer says "no login set" when not), queue (with the waiting jobs' labels), last-sent positions, Wi-Fi details, activity log |
-| `GET /api/groups` | Shade type per group (`top-down` / `bottom-up`) |
+| `GET /api/groups` | Type (`top-down`, `bottom-up` or `mixed`) and name (`""` if none) per group |
 | `GET /api/presets` | Presets: `[{"name":…,"steps":[[mask,pos],…],"time":"22:30","on":true},…]` (`time` is "" with no schedule) |
 | `POST /api/grp` | `group=1..4\|all`, `dir=up\|down` (not used by the page) |
 | `POST /api/pos` | `group=1..4`, `pos=0..255` |
@@ -140,12 +144,13 @@ src/net.*         Wi-Fi client, saved settings, mDNS name
 src/radio.*       nRF24 sending and listening, as HD_Remote_Clone's rf_tools.cpp; which remote ID
 src/remote.*      learning a remote's ID by listening (`remote learn`)
 src/txqueue.*     send queue and presets kept in flash
-lib/bridgecore/   logic with no Arduino code, tested on the PC: the merge rule, hostname checking, which Host headers are accepted, schedule timing, "one remote heard"
+lib/bridgecore/   logic with no Arduino code, tested on the PC: the merge rule, hostname checking, which Host headers are accepted, schedule timing, "one remote heard", group types and names
 test/             host tests (`pio test -e native`); GitHub Actions runs them on every push (.github/workflows/host-tests.yml)
 scripts/t2_web.py board test over the network: Host and header checks, login; changes nothing, moves no shade
 src/schedules.*   preset schedules, time zone, NTP clock
 src/version.h     firmware version
-src/web.*         HTTP routes, optional login, Host and header checks, shade types
+src/shadegroups.* each group's type and name, kept in flash
+src/web.*         HTTP routes, optional login, Host and header checks
 src/page.h        the page: HTML, CSS and script in one string
 ```
 

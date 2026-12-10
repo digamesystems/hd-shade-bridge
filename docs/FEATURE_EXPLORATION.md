@@ -2,7 +2,7 @@
 
 Ideas being explored for the bridge, and what's been built of them. Each one says who raised it and when, what it rests on, and what's still unknown. Ideas that prove useful may move into HD_Remote_Clone's [FEATURE_IDEAS.md](https://github.com/digamesystems/HD_Remote_Clone/blob/main/docs/FEATURE_IDEAS.md).
 
-**TL;DR (summary checked 2026-12-09)**
+**TL;DR (summary checked 2026-12-10)**
 
 | Idea | Built | Decided (John) | Open |
 |---|---|---|---|
@@ -10,6 +10,7 @@ Ideas being explored for the bridge, and what's been built of them. Each one say
 | [First user test](#first-user-test) | A checklist of what to watch | — | Results not yet recorded |
 | [Schedules and a sun trigger](#schedules-and-a-sun-trigger) | One daily clock time per preset, with NTP and a time zone set from the page. Checked over the API in dry run; page controls confirmed by John | Every preset can be scheduled; clock time first; "around now" later; no follow-up resend; tests use SJC | Not built: "around now", the sun-elevation trigger, learning the threshold. For John: location setup, how the threshold is learned, what happens at sunset |
 | [Clone ID](#clone-id-learn-a-remotes-id-by-listening) | Learning over serial: rule host-tested; confirmed working on the board by John (0.5.6, 2026-12-09) | Serial only: part of setup over USB; the learned ID comes first; group commands only. (John sees the bridge with no IR emitter) | Which groups it can move; shared identity; which sources to accept. [No working remote](#no-working-remote): pairing without IR, as the App Bridge did with the shade's button (frame unknown; a test is proposed for HD_Remote_Clone) |
+| [Group names and types](#group-names-and-types) | Types (top-down, bottom-up, mixed) and names set over serial, kept in flash (0.5.9). Host-tested; page rendered against a mock API; checked on the board over serial and the API; the page on the board not yet seen | Build it; a new board starts mixed | Trying it on the board; whether presets and the log should use the names |
 
 ## Combine commands to save air time
 
@@ -210,3 +211,24 @@ Recommended (Claude): A, with B documented for a lost or broken remote; E if the
 **Proposed test, in HD_Remote_Clone (Claude):** does a shade's button press stand in for the IR? With a made-up ID under HD_Remote_Clone's firmware: (1) `grp N up`, expect nothing; (2) press one shade's button, then send `pair N add` with the IR LED covered or aimed away (also the other order); (3) `grp N up` again. If that shade now moves, a bridge without IR can pair itself with a "press the shade's button within 15 s" step. If not, the Sync frame would have to be captured from a real App Bridge and Repeater. Per the RF rule, the test and any new frame start in HD_Remote_Clone, and are copied here afterwards.
 
 **Open:** the test above; whether John wants it run; how the App Bridge's "room ID" relates to the remote's two ID bytes (HD_Remote_Clone hasn't tested position frames with a room ID).
+
+## Group names and types
+
+**Idea (John, 2026-12-10):** give each group a name, e.g. "bedroom south". Shade types change very rarely, so "it might be best to set them up over serial since we need to use that interface to establish a connection to the network" (John): the serial console is already needed, so no new interface is. Setting up groups is its own task, separate from Wi-Fi. Until 0.5.8 the types were compiled in for John's house, so one firmware file couldn't suit another house; this is the first step towards releasing pre-built firmware.
+
+**Observation (John, 2026-12-10):** nothing in the protocol stops top-down and bottom-up shades being paired to the same group.
+
+**What it rests on.** A position is the rail's height on both types (README, "Assumptions and open questions"), so the type never changes what's sent: only the fabric drawing and the "% covered" figure depend on it. A group holding both types can still be drawn truthfully by its rail alone.
+
+**Proposed (Claude), built as proposed (John, 2026-12-10: "build it, default mixed"):**
+
+- Serial: `groups` lists them; `group <1-4> type top-down|bottom-up|mixed`; `group <1-4> name [text]` (up to 24 printable ASCII characters, blank clears). Kept in flash (`src/shadegroups.*`); the rules for types and names in [lib/bridgecore/src/groups.cpp](../lib/bridgecore/src/groups.cpp), with host tests ([test/test_native_groups](../test/test_native_groups/test_main.cpp), 9 tests).
+- **A mixed group** is drawn as its rail only, with the rail's height as its figure ("rail 40%"), in the column, the presets and the save panel.
+- **A new board starts with every group mixed** (John's decision). A board that already ran an earlier bridge (presets in flash) keeps the types 0.5.8 had compiled in, so John's page doesn't change on updating.
+- **Names** head the group's column, with "GRP n" and the type beneath, and label the save panel's tick boxes. They're inserted as text, never as markup. `/api/groups` returns `name` beside `type`. Presets and the activity log still say G1–G4.
+
+**Built (0.5.9, 2026-12-10), not yet flashed.** Host-tested. The page was rendered in headless Edge against a mock API, with one top-down, one bottom-up and two mixed groups, one with no position yet, and a name holding `<b>`, `&` and quotes: the name showed as plain text, the mixed group showed its rail at "rail 75%", a preset read "G3 rail 25%", and the windows lined up when a name wrapped.
+
+**On the board (breadboard, 2026-12-10):** updating from 0.5.8 kept the types it had (1 and 3 top-down, 2 and 4 bottom-up). Over serial, group 2 was named `Bedroom <south> & "x"`, group 3 set mixed and group 4 top-down: `/api/groups` showed them (the name escaped correctly) and they survived a reboot. `group 9 …`, an unknown type and a 25-character name were refused. The board test (`scripts/t2_web.py`) passed all 21 checks. Settings put back afterwards.
+
+**Open:** the page on the board (names and a mixed group), seen by John; a fresh board starting all mixed (not tried: it needs a board with no bridge presets, and erasing the breadboard would also lose the HD_Remote_Clone ID it borrows); whether presets and the log should use the names.

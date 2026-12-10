@@ -36,10 +36,11 @@ button.ghost{background:none;min-width:0;padding:6px 10px;min-height:0;font-size
 button.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
 .cols{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
 .col{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px}
-.col h3{flex:none;font-size:15px;white-space:nowrap}
+.col h3{flex:none;font-size:15px;text-align:center;overflow-wrap:anywhere}
 .type{font-size:11px;color:var(--mute);margin-top:-4px;text-align:center}
 /* The window is the control: drag the fabric's rail up or down. Fabric hangs from the
-   top (top-down) or rises from the bottom (bottom-up). */
+   top (top-down) or rises from the bottom (bottom-up); a mixed group (both kinds) shows
+   only its rail, which is true for every shade in it. */
 .win{position:relative;width:100%;max-width:84px;height:240px;border:2px solid var(--line);border-radius:6px;
 background:var(--sky);overflow:hidden;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none}
 .win:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -48,13 +49,14 @@ background:repeating-linear-gradient(0deg,var(--fab) 0 7px,var(--fab2) 7px 8px)}
 .win.drag .fab{transition:none}
 .fab.td{top:0;border-bottom:4px solid var(--rail)}
 .fab.bu{bottom:0;border-top:4px solid var(--rail)}
+.fab.mx{bottom:0;border-top:4px solid var(--rail);background:none}
 /* Grip on the rail, so it reads as something to pull. */
 .fab::after{content:"";position:absolute;left:50%;width:28px;height:8px;margin-left:-14px;border-radius:4px;
 background:var(--rail);box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .fab.td::after{bottom:-6px}
-.fab.bu::after{top:-6px}
+.fab.bu::after,.fab.mx::after{top:-6px}
 .val{font-variant-numeric:tabular-nums;font-size:13px;color:var(--mute);white-space:nowrap}
-.col .val{font-size:15px;font-weight:600;color:var(--ink)}
+.col .val{font-size:15px;font-weight:600;color:var(--ink);margin-top:auto}  /* windows line up when a name wraps */
 .hint{color:var(--mute);font-size:12px;margin:10px 0 0}
 .presets{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .presets button{text-align:left;padding:10px 12px;overflow-wrap:anywhere}
@@ -95,8 +97,8 @@ queue and the frames are printed on the serial console instead of transmitted.</
 <h2>Groups</h2>
 <div class="cols" id="groups"></div>
 <p class="hint">Drag a shade's rail (or tap where you want it) and let go to send; each move takes about 1.8 s
-on air. The percentage is how much of the window the fabric covers. It shows what was last sent: the shades
-don't report back.</p>
+on air. The percentage is how much of the window the fabric covers; for a mixed group (top-down and bottom-up
+shades together) it's the rail's height. It shows what was last sent: the shades don't report back.</p>
 
 <div class="h2row"><h2>Presets</h2><button class="ghost" id="edit">Edit</button></div>
 <div class="banner tzb" id="tzb" hidden><span>Schedules need this bridge's time zone.</span>
@@ -143,34 +145,44 @@ async function post(path,data,errEl){
   refresh();
   return j;
 }
-const types={};  // group -> 'top-down' | 'bottom-up', from /api/groups
+const types={}, names={};  // group -> 'top-down' | 'bottom-up' | 'mixed', and name, from /api/groups
 // Share of the window the fabric covers, 0..100, for rail height p (0 bottom .. 255 top).
+// For a mixed group (and a bottom-up one) that's the rail's height.
 const pct=(g,p)=>Math.round(100*(types[g]==='top-down'?255-p:p)/255);
 // The rail height for exactly the whole percentage p shows, so two shades that
 // read the same % get the same position (and presets saved from them share a
 // frame on air). pct(g,snap(g,p)) === pct(g,p).
 const snap=(g,p)=>{const r=Math.round(pct(g,p)*255/100);return types[g]==='top-down'?255-r:r;};
+const mixed=g=>types[g]!=='top-down'&&types[g]!=='bottom-up';
+// What a position reads as: "67%" (fabric cover), or "rail 40%" for a mixed group.
+const lbl=(g,p)=>(mixed(g)?'rail ':'')+pct(g,p)+'%';
+const gname=g=>names[g]||('GRP '+g);
 const cur={};    // group -> position shown (rail height 0..255), -1 unknown
 function show(g,p){
   const v=$('#v'+g), f=$('#f'+g), w=$('#w'+g);
   cur[g]=p;
   if(p<0){v.textContent='?';v.title='Position unknown';f.style.height='0';
     w.removeAttribute('aria-valuenow');w.removeAttribute('aria-valuetext');return;}
-  const c=pct(g,p);
-  v.textContent=c+'%';
-  v.title=c+'% closed (position '+p+')';
+  const c=pct(g,p), t=mixed(g)?'rail at '+c+'% of the window\'s height':c+'% closed';
+  v.textContent=lbl(g,p);
+  v.title=t+' (position '+p+')';
   f.style.height=c+'%';
-  w.setAttribute('aria-valuenow',p);w.setAttribute('aria-valuetext',c+'% closed');
+  w.setAttribute('aria-valuenow',p);w.setAttribute('aria-valuetext',t);
 }
 function send(g){touched[g]=Date.now();post('/api/pos',{group:g,pos:cur[g]});}
 function column(g){
-  const td=types[g]==='top-down';
+  const td=types[g]==='top-down', bu=types[g]==='bottom-up';
   const el=document.createElement('div');el.className='card col';
-  el.innerHTML='<h3>GRP '+g+'</h3><span class="type">'+(td?'Top-down':'Bottom-up')+'</span>'+
+  el.innerHTML='<h3></h3><span class="type"></span>'+
     '<span class="val" id="v'+g+'">—</span>'+
     '<div class="win" id="w'+g+'" tabindex="0" role="slider" aria-orientation="vertical" aria-valuemin="0"'+
-    ' aria-valuemax="255" aria-label="GRP '+g+' position"><div class="fab '+(td?'td':'bu')+'" id="f'+g+'"></div></div>';
+    ' aria-valuemax="255"><div class="fab '+(td?'td':bu?'bu':'mx')+'" id="f'+g+'"></div></div>';
+  // Names are set over serial; always inserted as text.
+  const kind=td?'Top-down':bu?'Bottom-up':'Mixed';
+  el.querySelector('h3').textContent=gname(g);
+  el.querySelector('.type').textContent=names[g]?'GRP '+g+' · '+kind:kind;
   const w=el.querySelector('.win');
+  w.setAttribute('aria-label',gname(g)+' position');
   // Pointer: press anywhere in the window to put the rail there, drag, send on release.
   // Snapped to whole percentages (snap above).
   const at=e=>{const r=w.getBoundingClientRect();
@@ -195,8 +207,8 @@ function column(g){
 
 // --- presets ---
 let presets=[], editing=false;
-// "G4 100%, G2 0%": each step's groups at that step's position.
-const stepText=steps=>steps.map(([m,p])=>G.filter(g=>m&(1<<(g-1))).map(g=>'G'+g+' '+pct(g,p)+'%').join(', ')).join(', ');
+// "G4 100%, G2 rail 40%": each step's groups at that step's position.
+const stepText=steps=>steps.map(([m,p])=>G.filter(g=>m&(1<<(g-1))).map(g=>'G'+g+' '+lbl(g,p)).join(', ')).join(', ');
 // "22:30" -> "10:30 PM", in the phone's own clock style.
 const clock=t=>{const [h,m]=t.split(':').map(Number);
   return new Date(2000,0,1,h,m).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});};
@@ -245,15 +257,19 @@ function loadPresets(){
 $('#edit').onclick=()=>{
   editing=!editing;$('#edit').textContent=editing?'Done':'Edit';$('#edithint').hidden=!editing;renderPresets();
 };
-$('#pick').innerHTML=G.map(g=>'<label id="pl'+g+'"><input type="checkbox" id="pk'+g+'" checked> GRP '+g+
-  ' <span class="val" id="pv'+g+'"></span></label>').join('');
+function buildPick(){
+  $('#pick').innerHTML=G.map(g=>'<label id="pl'+g+'"><input type="checkbox" id="pk'+g+'" checked> <span></span>'+
+    ' <span class="val" id="pv'+g+'"></span></label>').join('');
+  G.forEach(g=>{$('#pl'+g+' span').textContent=gname(g);});
+}
 // Tick boxes follow what's known: a group with no position sent can't be saved.
 function updatePick(pos){
+  if(!$('#pk1'))return;  // built once /api/groups has answered
   pos.forEach((p,i)=>{
     const g=i+1, k=$('#pk'+g), known=p>=0;
     if(!known)k.checked=false;else if(k.disabled)k.checked=true;
     k.disabled=!known;$('#pl'+g).classList.toggle('off',!known);
-    $('#pv'+g).textContent=known?pct(g,p)+'%':'not set';
+    $('#pv'+g).textContent=known?lbl(g,p):'not set';
   });
 }
 $('#saveform').onsubmit=async e=>{
@@ -271,8 +287,9 @@ $('#saveform').onsubmit=async e=>{
 };
 
 fetch('/api/groups').then(r=>r.json()).catch(()=>[]).then(list=>{
-  list.forEach(x=>types[x.group]=x.type);
+  list.forEach(x=>{types[x.group]=x.type;names[x.group]=x.name||'';});
   G.forEach(g=>$('#groups').appendChild(column(g)));
+  buildPick();
   loadPresets();  // after the types: preset steps are shown as %
   refresh();
 });

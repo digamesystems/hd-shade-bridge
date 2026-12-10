@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Shade bridge prototype: Wi-Fi setup over serial, a web page for positions,
+// Shade bridge prototype: Wi-Fi and group setup over serial, a web page for positions,
 // presets and their daily schedules, a send queue that the loop steps (it
 // waits only while a command is on air), and learning a remote's ID by
 // listening to it (`remote learn`). Frames go out on an nRF24 when
@@ -13,6 +13,7 @@
 #include "radio.h"
 #include "remote.h"
 #include "schedules.h"
+#include "shadegroups.h"
 #include <schedule.h>
 #include "txqueue.h"
 #include "version.h"
@@ -34,6 +35,10 @@ static void printHelp() {
       "  wifi forget           erase saved network\n"
       "  web pass [password]   web page login (user admin); blank = no login\n"
       "  name [hostname]       show or set the network name (default shade-bridge); after 'reboot'\n"
+      "Groups (how the page draws and names them; nothing sent changes):\n"
+      "  groups                each group's type and name\n"
+      "  group <1-4> type <top-down|bottom-up|mixed>   mixed = both kinds in one group\n"
+      "  group <1-4> name [text]                       up to 24 characters; blank clears\n"
       "Shades (same queue as the web page):\n"
       "  grp <1-4|all> <up|down>\n"
       "  pos <mask> <0-255>    mask in hex, group bits 01-08, e.g. 05 = groups 1+3\n"
@@ -78,6 +83,40 @@ static void wifiCommand(String rest) {
   else Serial.println("Unknown wifi command. Type 'help'.");
 }
 
+static void printGroups() {
+  for (int g = 1; g <= 4; g++) {
+    String n = shadegroups::name(g);
+    Serial.printf("  GRP %d  %-10s %s\n", g, bridge::shadeTypeName(shadegroups::type(g)),
+                  n.isEmpty() ? "(no name)" : n.c_str());
+  }
+}
+
+// group <1-4> type <t> | group <1-4> name [text]
+static void groupCommand(String rest) {
+  String gs = nextWord(rest), what = nextWord(rest);
+  what.toLowerCase();
+  int g = (gs.length() == 1) ? gs.toInt() : 0;
+  if (g < 1 || g > 4 || (what != "type" && what != "name")) {
+    Serial.println("Usage: group <1-4> type <top-down|bottom-up|mixed>, or group <1-4> name [text]");
+    return;
+  }
+  if (what == "type") {
+    rest.trim();
+    bridge::ShadeType t;
+    if (!bridge::parseShadeType(rest.c_str(), &t)) {
+      Serial.println("Type is top-down, bottom-up or mixed (both kinds in one group).");
+      return;
+    }
+    if (!shadegroups::setType(g, t)) { Serial.println("Couldn't save to flash."); return; }
+  } else if (!shadegroups::setName(g, rest)) {
+    Serial.printf("Not a valid name: up to %u characters, letters, digits, spaces and punctuation.\n",
+                  (unsigned)bridge::GROUP_NAME_MAX);
+    return;
+  }
+  printGroups();
+  Serial.println("Reload the page to see it.");
+}
+
 static void handleCommand(String line) {
   line.trim();
   if (line.isEmpty()) return;
@@ -87,6 +126,8 @@ static void handleCommand(String line) {
 
   if (cmd == "help" || cmd == "?") printHelp();
   else if (cmd == "wifi") wifiCommand(rest);
+  else if (cmd == "groups") printGroups();
+  else if (cmd == "group") groupCommand(rest);
   else if (cmd == "web") {
     String sub = nextWord(rest);
     if (!sub.equalsIgnoreCase("pass")) { Serial.println("Usage: web pass [password]"); return; }
@@ -218,6 +259,7 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.printf("\n\nShade bridge %s  -  type 'help'\n", FW_VERSION);
+  shadegroups::begin();  // before the presets: see shadegroups.cpp
   txq::beginPresets();
   radio::begin();
   net::begin(HOSTNAME, web::begin);
