@@ -104,7 +104,7 @@ The first boot adds three example presets from the author's house: Waketime, Sun
 
 - **The page shows the positions it sent,** not where the shades are: they don't report back. Move a shade with the remote, and the page won't know.
 - **No up/down arrows:** the page offers only positions it can draw. Your remote still works as before.
-- **The page pauses for about 2 s** while each command is on air; a preset takes several seconds.
+- **The page pauses for about 2 s** a command (1.8 s of it on air); a preset takes several seconds.
 - **No home-automation integration.** See Christopher Spitler's [hd-platinum-rf](https://github.com/spitcool/hd-platinum-rf) for that.
 
 ## If it doesn't work

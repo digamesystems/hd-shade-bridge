@@ -15,7 +15,7 @@ How the bridge is tested, and what counts as evidence that something works. Test
 pio test -e native
 ```
 
-Unity tests that run on the PC in seconds, for the logic in [lib/bridgecore/](lib/bridgecore/src), which has no Arduino code and is shared by the firmware and the tests. On Windows it needs a host compiler such as MSYS2's g++. GitHub Actions runs the same command on every push ([host-tests.yml](.github/workflows/host-tests.yml)).
+Unity tests that run on the PC in seconds, for the logic in [lib/bridgecore/](lib/bridgecore/src), which has no Arduino code and is shared by the firmware and the tests. On Windows it needs a host compiler such as MSYS2's g++. GitHub Actions runs the same command on every push ([checks.yml](.github/workflows/checks.yml)).
 
 | Suite | Covers | Tests |
 |---|---|---|
@@ -47,7 +47,7 @@ Anything physical (a shade moving, the page looking right on a phone) is confirm
 
 ## Checks that run without being asked
 
-- **GitHub Actions** runs the host tests on every push ([host-tests.yml](.github/workflows/host-tests.yml)).
+- **GitHub Actions** runs the host tests and builds the board firmware on every push ([checks.yml](.github/workflows/checks.yml)), so a broken build can't reach `main` unnoticed. Nothing is flashed.
 - **A pre-push hook** ([scripts/hooks/pre-push](scripts/hooks/pre-push), copied from HD_Remote_Clone's) refuses a push if any file or commit in it contains a private remote ID. The IDs are never in the repo: the hook reads them from `.git/private-ids`, one per line as two hex bytes (`ab cd`), and matches the spellings an ID can take (`abcd`, `ab cd`, `0xab, 0xcd`, decimal). Enable it once per clone with `git config core.hooksPath scripts/hooks`. Without the file it warns and lets the push through.
 - **Before each flash**, the [RF check](docs/RF_CHECK.md) compares what the bridge sends with HD_Remote_Clone's firmware.
 
@@ -61,12 +61,12 @@ Nothing is called working without evidence: a test that passed, or a person's co
 
 **Raised by John (2026-11-26):** hand the page to a first-time user, a household member, with the radio live (fw 0.5.1), and see where they get stuck. The page has so far been tried only by the person who designed it.
 
-**What to watch (Proposed, Claude):**
+**What to watch (Proposed, Claude; updated for the page as of 0.5.12, 2026-12-11):**
 
-- **No explanation first.** Does the tester find, unaided, that you drag the rail (or tap where you want it)? Do they read "61%" as the share of the window the fabric covers? This tests the design rule that the page mirrors the shades.
-- **The pause while a command is on air.** The page waits about 1.8 s per command (each command goes out as HD_Remote_Clone sends it, phases back to back). Does it look stuck, and do they tap again? Repeats are harmless (a newer target replaces a waiting one), but a "sending…" cue may be needed.
-- **Saving a preset.** Ask them to set a couple of shades and save them as a new preset. Watch the group checkboxes and the name field.
-- **Edit, Update and Delete.** Are the edit cards clear, and is Done easy to find? (This checklist was written for 0.5.1, when Edit put a red ✕ on each preset.)
+- **No explanation first.** Does the tester find, unaided, that you drag the rail (or tap where you want it)? Do they read "61%" as the share of the window the fabric covers, and do the group names tell them which shades are which? This tests the design rule that the page mirrors the shades.
+- **The pause while a command is on air.** The page waits about 2 s a command (each command goes out as HD_Remote_Clone sends it, phases back to back). Does it look stuck, and do they tap again? Repeats are harmless (a newer target replaces a waiting one), but a "sending…" cue may be needed.
+- **Running and saving a preset.** Ask them to run one, then set a couple of shades and save them as a new preset. Watch the group checkboxes and the name field.
+- **Edit.** Ask them to give a preset a daily time, to change an existing preset's positions (**Update**), and to delete one. Are the edit cards clear, does "paused" make sense, and is **Done** easy to find?
 - **Where they get stuck**, in their own words.
 
 **Results:** not yet recorded. Add what the tester ran into here, and the changes that follow from it.

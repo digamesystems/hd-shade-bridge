@@ -50,9 +50,7 @@ The latest evidence for each part; earlier evidence is in [CHANGELOG.md](CHANGEL
 | Blocking other websites (Host check, required header) | ✅ working: host-tested; board test 23/23 (0.5.8, 2026-12-09); page confirmed by John (2026-12-09) |
 | Group types (top-down, bottom-up, mixed) and names, set over serial | ✅ working: host-tested; on the board's page, confirmed by John (0.5.9, 2026-12-10). A fresh board starting all mixed not yet tried |
 | Learning a remote's ID by listening (`remote learn`, serial only) | ✅ working: host-tested; confirmed on the handheld by John (0.5.6, 2026-12-09). 0.5.7's change (the ID no longer printed): flashed, not yet seen |
-| Position is the rail's height, on every shade | ✅ every shade in the house tested; the page matches how they look (John, 2026-12-10) |
-
-Without an nRF24 or a remote ID, or after `radio off`, the bridge runs as a **dry run**: everything goes through the real queue, but frames are printed on serial instead of sent.
+| Position is the rail's height, on every shade | ✅ every shade in the house tested; the page matches how they look (John, 2026-12-10). Details: [FIRMWARE.md](docs/FIRMWARE.md#what-it-relies-on) |
 
 ## Words used here
 
@@ -68,7 +66,7 @@ Without an nRF24 or a remote ID, or after `radio off`, the bridge runs as a **dr
 | **Remote ID** | The two bytes that identify a remote. A shade obeys group and position commands only from IDs it was paired with, so the bridge sends with the ID of a remote the shades already know. Private: never posted or committed |
 | **Frame** | One short radio packet, `ID ID MODE GROUP ACTION`. Each command repeats its frames for a set time across three channels |
 | **Queue** | The list of commands waiting to go on air, sent one at a time. **Merging** combines waiting commands that can share a frame |
-| **Dry run** | Running without sending: the frames are printed on serial and no shade moves |
+| **Dry run** | Running without sending, when the bridge has no nRF24 or no remote ID, or after `radio off`: commands go through the real queue with the real frames and timings, but the frames are printed on serial, no shade moves, and the page shows a banner |
 | **Serial console** | The text console over the board's USB cable (`pio device monitor`), used for setup |
 | **nRF24** | The nRF24L01+ radio module the bridge sends with: the same kind of radio as in the original remote ([RF_PROTOCOL.md](https://github.com/digamesystems/HD_Remote_Clone/blob/main/docs/RF_PROTOCOL.md)) |
 | **App Bridge** | Hunter Douglas's original Platinum App Bridge, which let a phone app control the shades |
@@ -97,7 +95,7 @@ The board prints its address when it connects; `http://shade-bridge.local/` usua
 ## Open questions and next steps
 
 1. Schedules: "around now" (John, 2026-11-27) and the sun trigger. Design in [features/schedules.md](docs/features/schedules.md).
-2. Run the [first user test](TESTING.md#first-user-test) and turn what the tester runs into into page changes.
+2. Run the [first user test](TESTING.md#first-user-test) and turn whatever trips the tester up into page changes.
 3. Measure the miss rate over many more commands ([Wi-Fi and the shade radio](docs/FIRMWARE.md#what-it-relies-on)).
 4. A user with no working remote: pairing without IR, as the App Bridge did with the shade's own button. Learning an ID from a paired remote works (John, 2026-12-09) and stays part of setup over USB serial (John, 2026-12-09). Options in [features/clone-id.md](docs/features/clone-id.md#no-working-remote).
 5. Decide what moves into HD_Remote_Clone, and how.
