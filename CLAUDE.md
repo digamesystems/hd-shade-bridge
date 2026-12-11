@@ -19,7 +19,9 @@ This file holds rules and stable facts only. Status, plans and results live in t
 - **Firmware version** (John, 2026-11-26): `FW_VERSION` in `src/version.h`, `X.Y.Z`; bump the last number with each new feature or user-visible fix. A change with no visible effect (a refactor, tests) doesn't bump it.
 - **Doc scan after every change** (John, 2026-11-26): before calling a change done or committing it, read the docs against the code as it now is and fix whatever is stale, in the same change:
   - `README.md`: every section, the summary at the top first.
-  - `docs/FEATURE_EXPLORATION.md`: its summary, and each idea's "Built" notes and open items.
+  - `docs/USING.md`, `docs/FIRMWARE.md`, `docs/BUILD.md`, `TESTING.md` (suite table, test counts).
+  - `CHANGELOG.md`: an entry, with its evidence, for each new version.
+  - `docs/FEATURE_EXPLORATION.md`'s summary, and each `docs/features/*.md`'s "Built" notes and open items.
   - `CLAUDE.md`: facts, the RF check table, "Where things live".
   - Code comments and help text that describe behaviour (`help` in `src/main.cpp`, file headers).
   - Every ✅ / "working" / "fixed" names its evidence (see below).
@@ -59,7 +61,7 @@ Report the HD_Remote_Clone commit checked against, and update the "Checked again
 ## Shades (stable facts)
 - Every shade has **one moving rail** (John, 2026-11-25). **Top-down**: fabric from the top of the window down to the rail. **Bottom-up**: fabric from the bottom up to the rail.
 - In John's house groups 1 and 3 are top-down, 2 and 4 bottom-up. Each board keeps its own types and names in flash, set over serial (`src/shadegroups.*`); a new board starts all **mixed** (John, 2026-12-10). A group may hold both types (John, 2026-12-10).
-- A position is the **rail's height**, 0 at the bottom to 255 at the top, on both types (evidence: README, "Assumptions and open questions").
+- A position is the **rail's height**, 0 at the bottom to 255 at the top, on both types (evidence: `docs/FIRMWARE.md`, "What it relies on").
 
 ## Safety
 - **Remote IDs are private:** never commit one (the repo is public). Redact as `xx xx` / `yy yy`, as HD_Remote_Clone does.
@@ -69,9 +71,10 @@ Report the HD_Remote_Clone commit checked against, and update the "Checked again
 ## Where things live
 | Topic | File |
 |---|---|
-| Status, page, serial commands, Web API, open questions, next steps | `README.md` |
-| Ideas being explored, and what's built of them | `docs/FEATURE_EXPLORATION.md` |
-| Building a bridge from parts, for others | `docs/BUILD.md` |
+| Docs layout (John, 2026-12-10: "Go with the layout, add CHANGELOG and glossary"): README is the index, with status, glossary, next steps | `README.md` ("Where things are") |
+| Using the page; serial commands, Web API, how it works; building one | `docs/USING.md`; `docs/FIRMWARE.md`; `docs/BUILD.md` |
+| Tests, evidence; versions and their evidence | `TESTING.md`; `CHANGELOG.md` |
+| Ideas being explored, one page each | `docs/FEATURE_EXPLORATION.md`, `docs/features/` |
 | Send queue, presets in flash | `src/txqueue.*` |
 | The merge rule, hostname checking, Host header checking, schedule timing, "one remote heard", group types and names, UTF-8 checking (host-tested) | `lib/bridgecore/src/`, `test/test_native_*/` |
 | Learning a remote's ID over serial (Clone ID; not `learn.h`: that's the library's) | `src/remote.*` |

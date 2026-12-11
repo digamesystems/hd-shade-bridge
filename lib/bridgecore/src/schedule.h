@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Clock-time schedules for presets (docs/FEATURE_EXPLORATION.md, "Schedules
+// Clock-time schedules for presets (docs/features/schedules.md, "Schedules
 // and a sun trigger"; John, 2026-11-27: every preset can be scheduled, clock
 // time first, one time a day). The parts that decide things, host-tested;
 // src/schedules.cpp keeps the schedules and runs them.

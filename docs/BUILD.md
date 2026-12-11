@@ -94,7 +94,7 @@ Leave a group `mixed` if it holds both kinds. The type only changes the drawing:
 
 ## Use it
 
-Open the page in a phone or computer browser on the same network. Drag a group's fabric to where you want the rail, and let go: the shade goes there in about 2 s. Save the positions you like as presets, and give a preset a daily time under **Edit** (the page asks for your time zone the first time).
+Open the page in a phone or computer browser on the same network. Drag a group's fabric to where you want the rail, and let go: the shade goes there in about 2 s. Save the positions you like as presets, and give a preset a daily time under **Edit** (the page asks for your time zone the first time). Everything on the page is described in [USING.md](USING.md).
 
 The first boot adds three example presets from the author's house: Waketime, Sunset and Bedtime. Each comes with a daily time (6:00 AM, 6:00 PM, 10:00 PM) that's **paused**, so nothing moves on its own; tick **Daily** under **Edit** to switch one on. They move groups 1 to 4 to the author's positions: change, replace or delete them.
 

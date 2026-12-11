@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Clone ID (docs/FEATURE_EXPLORATION.md): learn a paired remote's ID by
+// Clone ID (docs/features/clone-id.md): learn a paired remote's ID by
 // listening to it, from the serial console only for now (decided, John,
 // 2026-12-09). The rule for "one remote heard" is bridge::LearnTally
 // (lib/bridgecore/learn.*). Not "learn.h": that name is the library's.

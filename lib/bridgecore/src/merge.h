@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The queue-merging rule (docs/FEATURE_EXPLORATION.md, "Combine commands to
+// The queue-merging rule (docs/features/merging.md, "Combine commands to
 // save air time"), as plain data in and edits out, so it runs and is tested
 // on the host. src/txqueue.cpp applies the edits to its own queue.
 //

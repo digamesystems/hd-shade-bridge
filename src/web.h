@@ -17,7 +17,7 @@
 //
 // POST bodies are form-encoded. Commands are queued and the call returns
 // (202) at once, or once a command on air finishes; the page polls
-// /api/status for progress. README.md's Web API table has the details.
+// /api/status for progress. docs/FIRMWARE.md's Web API table has the details.
 #pragma once
 
 namespace web {

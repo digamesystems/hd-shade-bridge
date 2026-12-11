@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Clone ID (docs/FEATURE_EXPLORATION.md, "Clone ID"): deciding, from frames
+// Clone ID (docs/features/clone-id.md): deciding, from frames
 // heard while listening, whether exactly one remote was heard, and its ID.
 // Decided (John, 2026-12-09): only group-command frames count.
 //
