@@ -3,6 +3,7 @@
 #include <Preferences.h>
 #include <schedule.h>
 #include <time.h>
+#include "remote.h"
 #include "txqueue.h"
 
 namespace sched {
@@ -26,9 +27,18 @@ static String zone_;
 static int prevMinute = -1;
 static uint32_t lastCheck = 0;
 
+// Preset names are matched as txq matches them: trimmed, case ignored. Before,
+// deleting "Bedtime " over the API removed the preset but left its schedule.
+static String trimmed(const String &s) {
+  String t = s;
+  t.trim();
+  return t;
+}
+
 static int find(const String &preset) {
+  String name = trimmed(preset);
   for (int i = 0; i < store.n; i++)
-    if (preset.equalsIgnoreCase(store.e[i].preset)) return i;
+    if (name.equalsIgnoreCase(store.e[i].preset)) return i;
   return -1;
 }
 
@@ -100,7 +110,7 @@ bool set(const String &preset, int minute, bool on) {
     i = store.n++;
     lastFired[i] = 0;
   }
-  strlcpy(store.e[i].preset, preset.c_str(), sizeof(store.e[i].preset));
+  strlcpy(store.e[i].preset, trimmed(preset).c_str(), sizeof(store.e[i].preset));
   store.e[i].minute = minute;
   store.e[i].on = on ? 1 : 0;
   char hhmm[6];
@@ -146,6 +156,12 @@ void poll() {
     lastFired[i] = today;
     char hhmm[6];
     bridge::formatClock(e.minute, hhmm);
+    // The queue is held while learning a remote; a schedule due then is
+    // skipped, not sent late, like one missed while the bridge was off.
+    if (remote::listening()) {
+      txq::log("scheduled %s (%s): skipped, learning a remote", e.preset, hhmm);
+      continue;
+    }
     txq::Result r = txq::preset(e.preset);
     txq::log("scheduled %s (%s)%s", e.preset, hhmm,
              r == txq::OK ? "" : r == txq::FULL ? ": not sent, queue full" : ": preset not found");

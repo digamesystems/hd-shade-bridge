@@ -8,7 +8,7 @@
 // a group button and an arrow on the remote; the result is printed; `remote
 // save` keeps the ID (radio::saveLearned), `remote cancel` drops it. Nothing
 // is sent while listening: loop() holds the queue, and jobs added meanwhile
-// wait. The ID is never printed or served.
+// wait; a schedule due meanwhile is skipped (schedules.cpp). The ID is never printed or served.
 #pragma once
 #include <Arduino.h>
 

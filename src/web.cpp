@@ -9,6 +9,7 @@
 #include "shadegroups.h"
 #include <hostcheck.h>
 #include <schedule.h>
+#include <utf8.h>
 #include "version.h"
 #include "txqueue.h"
 
@@ -17,13 +18,19 @@ namespace web {
 static WebServer server(80);
 static bool started = false;
 
+// A JSON string body. Bytes that aren't valid UTF-8 (a Wi-Fi network's name
+// can be any bytes) go out as U+FFFD, so one odd name can't make /api/status
+// unreadable (bridge::utf8SeqLen, host-tested).
 static String esc(const String &s) {
   String o;
   o.reserve(s.length() + 2);
-  for (char c : s) {
+  for (unsigned i = 0; i < s.length(); i++) {
+    char c = s[i];
     if (c == '"' || c == '\\') { o += '\\'; o += c; }
     else if ((uint8_t)c < 0x20) { char b[8]; snprintf(b, sizeof(b), "\\u%04x", c); o += b; }
-    else o += c;
+    else if ((uint8_t)c < 0x80) o += c;
+    else if (int n = bridge::utf8SeqLen(s.c_str(), s.length(), i)) { o += s.substring(i, i + n); i += n - 1; }
+    else o += "\\ufffd";
   }
   return o;
 }
@@ -199,7 +206,9 @@ void begin() {
   server.on("/api/pos", HTTP_POST, handlePos);
   server.on("/api/preset", HTTP_POST, [] {
     if (!authed()) return;
-    reply(txq::preset(server.arg("name")));
+    String name = server.arg("name");
+    if (!txq::presetExists(name)) return fail(404, "No such preset");
+    reply(txq::preset(name));
   });
   server.on("/api/preset/save", HTTP_POST, handlePresetSave);
   server.on("/api/preset/delete", HTTP_POST, handlePresetDelete);

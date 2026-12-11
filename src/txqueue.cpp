@@ -12,6 +12,12 @@ static const uint16_t GRP_MS = 300;       // A1/A2 while "held"
 static const uint16_t GRP_TAIL_MS = 330;  // 21/22 release tail
 static const uint16_t POS50_MS = 1490;    // ID 50 mask pos
 static const uint16_t POS32_MS = 300;     // ID 32 mask pos
+// HD_Remote_Clone's 5 s cap on a single send (CLAUDE.md, "Safety"). Its `grp`
+// and `send` refuse a duration past 5000 ms; the bridge's durations are these
+// constants, so the build checks them instead.
+static const uint16_t MAX_SEND_MS = 5000;
+static_assert(GRP_MS <= MAX_SEND_MS && GRP_TAIL_MS <= MAX_SEND_MS, "group phase past the 5 s cap");
+static_assert(POS50_MS <= MAX_SEND_MS && POS32_MS <= MAX_SEND_MS, "position phase past the 5 s cap");
 
 struct Step {
   uint8_t mode, group, action;
