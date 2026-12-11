@@ -41,11 +41,11 @@ The latest evidence for each part; earlier evidence is in [CHANGELOG.md](CHANGEL
 | Part | State |
 |---|---|
 | Wi-Fi setup over the serial console, kept in flash | ✅ working: reconnects after every flash and reboot, and after a move to a phone charger (John, 2026-11-26) |
-| Web page and JSON API | ✅ working: used from a phone and a desktop browser (2026-11-26). 0.5.12's fixes (bad bytes in text, `404` for an unknown preset): built, not yet tried |
+| Web page and JSON API | ✅ working: used from a phone and a desktop browser (2026-11-26). 0.5.12 on the breadboard: `404` for an unknown preset, board test 21/21 (2026-12-10); bad bytes in text host-tested, not tried on the board |
 | Send queue with HD_Remote_Clone's timings, merging waiting positions | ✅ working: host-tested (11 tests); merging live from a preset saved on the page (John, 2026-11-27) |
 | Sending over an nRF24, exactly as HD_Remote_Clone does | ✅ working on HD_Remote_Clone's handheld (John, 2026-11-26) and on a dev board with the nRF24 on jumpers (John, 2026-12-10) |
 | Presets: run, save, update, delete; kept in flash | ✅ working: checked over the API on the board (2026-11-25); used from the page by John (2026-11-26); Update confirmed by John (0.5.11, 2026-12-10) |
-| Schedules: a daily time for any preset; NTP clock, time zone set from the page | ✅ working: checked over the API in dry run (2026-11-27); page controls confirmed by John (2026-11-27). 0.5.12's fixes: built, not yet tried |
+| Schedules: a daily time for any preset; NTP clock, time zone set from the page | ✅ working: checked over the API in dry run (2026-11-27); page controls confirmed by John (2026-11-27). 0.5.12's schedule fixes: flashed, not yet tried |
 | Network name, set over serial (`name`) | ✅ working: checked on the handheld; confirmed by John (2026-11-27) |
 | Blocking other websites (Host check, required header) | ✅ working: host-tested; board test 23/23 (0.5.8, 2026-12-09); page confirmed by John (2026-12-09) |
 | Group types (top-down, bottom-up, mixed) and names, set over serial | ✅ working: host-tested; on the board's page, confirmed by John (0.5.9, 2026-12-10). A fresh board starting all mixed not yet tried |

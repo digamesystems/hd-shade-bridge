@@ -12,7 +12,7 @@ From a code review in claude.ai (Claude, 2026-12-10), checked against the code.
 - Running an unknown preset answers `404`, as documented (it was `400`).
 - The build checks every phase's duration against HD_Remote_Clone's 5 s cap on a single send. Nothing on air changes.
 
-Evidence: firmware builds; host tests 60/60, 6 of them new for UTF-8 (2026-12-10). Built, not yet tried on the board.
+Evidence: firmware builds; host tests 60/60, 6 of them new for UTF-8 (2026-12-10). Flashed on the breadboard (2026-12-10): `/api/status` reports 0.5.12 and parses as JSON; running, and scheduling, an unknown preset both answer `404`; the board test passed (21 checks). Not yet tried on the board: a network name with bytes that aren't UTF-8, the trimmed schedule names, and a schedule falling due while learning a remote.
 
 ## 0.5.11 (2026-12-10)
 
