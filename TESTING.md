@@ -45,6 +45,12 @@ After flashing, a change is exercised over the JSON API ([FIRMWARE.md](docs/FIRM
 
 Anything physical (a shade moving, the page looking right on a phone) is confirmed by a person.
 
+## Checks that run without being asked
+
+- **GitHub Actions** runs the host tests on every push ([host-tests.yml](.github/workflows/host-tests.yml)).
+- **A pre-push hook** ([scripts/hooks/pre-push](scripts/hooks/pre-push), copied from HD_Remote_Clone's) refuses a push if any file or commit in it contains a private remote ID. The IDs are never in the repo: the hook reads them from `.git/private-ids`, one per line as two hex bytes (`ab cd`), and matches the spellings an ID can take (`abcd`, `ab cd`, `0xab, 0xcd`, decimal). Enable it once per clone with `git config core.hooksPath scripts/hooks`. Without the file it warns and lets the push through.
+- **Before each flash**, the [RF check](docs/RF_CHECK.md) compares what the bridge sends with HD_Remote_Clone's firmware.
+
 ## What counts as evidence
 
 Nothing is called working without evidence: a test that passed, or a person's confirmation. A build that compiles, a flash that succeeds, or code that looks right is not evidence. Every ✅ in the README and every "working" in the docs names its evidence and date, e.g. "host-tested; confirmed by John on the shades (2026-11-27)". Until then, a change is "built, not yet tested" or "flashed, not yet tried". [CHANGELOG.md](CHANGELOG.md) keeps the evidence for each version.

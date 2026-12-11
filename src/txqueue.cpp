@@ -259,7 +259,7 @@ void poll() {
   Job &j = jobs[head];
 
   // Live: the whole command at once, as HD_Remote_Clone's sendGroup() /
-  // sendPosition() do (CLAUDE.md, "RF protocol"): radio set up, then every
+  // sendPosition() do (docs/RF_CHECK.md): radio set up, then every
   // phase back to back. loop() waits meanwhile, up to about 1.8 s.
   if (stepIdx < 0 && radio::live()) {
     log("sending: %s", j.label);

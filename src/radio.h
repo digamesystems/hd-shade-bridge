@@ -2,7 +2,7 @@
 // nRF24 for Platinum frames (ID ID MODE GROUP ACTION): sending, and listening
 // while learning a remote's ID (Clone ID).
 //
-// RF behaviour is HD_Remote_Clone's, unchanged (CLAUDE.md, "RF protocol"):
+// RF behaviour is HD_Remote_Clone's, unchanged (CLAUDE.md, "Design rules"; docs/RF_CHECK.md):
 // air settings from src/rf_tools.cpp prepareWake(), sending from
 // rotateBurst(), receive settings from applyCommon() / applyRx(), pins from
 // include/pins.h. Frames go out only with an nRF24 present and a remote ID;
