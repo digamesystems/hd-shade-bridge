@@ -30,7 +30,7 @@ This file holds rules and stable facts only. Status, plans and results live in t
 - **Credit others** (John, 2026-12-09): every use of someone else's work or findings, in docs, code comments and commit messages, names them and its source (HD_Remote_Clone, Hunter Douglas manuals and guides, borrowed code with its licence). Quotations are marked as quotations, with their source; nothing of theirs reads as ours. Christopher Spitler's [spitcool/hd-platinum-rf](https://github.com/spitcool/hd-platinum-rf): name him and the project, cite the file and commit read, note its docs licence (CC-BY-SA-4.0 OR AGPL-3.0-or-later), and summarise in our own words; the README's and BUILD.md's credits show the form.
 
 ## Shades (stable facts)
-- Every shade has **one moving rail** (John, 2026-11-25); a position is the rail's height, 0 at the bottom to 255 at the top, on both types. Terms: the README's glossary; evidence: `docs/FIRMWARE.md`, "What it relies on".
+- Every shade has **one moving rail** (John, 2026-11-25); a position is the rail's height, 0 at the bottom to 255 at the top, on both types. Terms: `docs/GLOSSARY.md`; evidence: `docs/FIRMWARE.md`, "What it relies on".
 - In John's house groups 1 and 3 are top-down, 2 and 4 bottom-up. Each board keeps its own types and names in flash, set over serial; a new board starts all **mixed**, and a group may hold both types (John, 2026-12-10).
 
 ## Safety
@@ -43,7 +43,9 @@ Docs layout (John, 2026-12-10: "Go with the layout, add CHANGELOG and glossary")
 
 | Topic | Read |
 |---|---|
-| What it is, status, glossary, next steps, and an index of the docs | `README.md` |
+| What it is, status, next steps, and an index of the docs | `README.md` |
+| Terms | `docs/GLOSSARY.md` |
+| What others can send: reports and small fixes (John, 2026-12-11); the issue template | `CONTRIBUTING.md`, `.github/ISSUE_TEMPLATE/report.md` |
 | The page and how people use it | `docs/USING.md` |
 | Serial commands, Web API, how it works, code layout, what it relies on | `docs/FIRMWARE.md` |
 | Building a bridge from parts, for others | `docs/BUILD.md` |

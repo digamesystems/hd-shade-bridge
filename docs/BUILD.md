@@ -116,7 +116,7 @@ The first boot adds three example presets from the author's house: Waketime, Sun
 | A shade doesn't move | The remote you learned isn't paired to that shade's group, or the module doesn't transmit (`radio` only shows that the ESP32 can talk to it). Try another module |
 | The page won't load | Use the IP address from `wifi status`. The page answers only to its own IP or name, so a name your router made up for it may get `403` |
 
-Questions and reports are welcome as issues on the repo. Remove your remote ID from anything you post.
+Questions and reports are welcome, including "it worked": see [CONTRIBUTING.md](../CONTRIBUTING.md). Remove your remote ID from anything you post.
 
 ## Credits
 

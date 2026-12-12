@@ -1,6 +1,6 @@
 # Using the page
 
-How to use the bridge's page once it's set up. To build and set up a bridge, see [BUILD.md](BUILD.md); for the words used here (group, rail, preset), see the [README's glossary](../README.md#words-used-here).
+How to use the bridge's page once it's set up. To build and set up a bridge, see [BUILD.md](BUILD.md); for the words used here (group, rail, preset), see the [glossary](GLOSSARY.md).
 
 <img src="screenshot-dark.png" width="560" alt="Shade bridge page in dark theme: four group columns, each headed by its name (livingroom-mid, bedroom-mid, livingroom-sides, bedroom-sides) with its group number and type beneath (GRP 1 Top-down, GRP 2 Bottom-up, GRP 3 Top-down, GRP 4 Bottom-up), the percentage the fabric covers, and a window graphic whose fabric is dragged to set the position: hanging from the top for groups 1 and 3, rising from the bottom for 2 and 4. Below: preset buttons (Bedtime, Waketime, Sunset), each listing its groups and percentages and its daily time (9:00 PM, 5:30 AM, 2:00 PM), an Edit button, and a Save current positions as a preset panel">
 
@@ -22,5 +22,5 @@ The page follows the device's light or dark setting.
 ## Things to know
 
 - **Positions shown are the last ones *sent*.** The shades only receive, so there's no way to read where they actually are. Move a shade with the remote, and the page won't know.
-- **A dry-run banner** means no shade moves: the bridge has no radio or remote ID, or its radio was turned off ([dry run](../README.md#words-used-here)).
+- **A dry-run banner** means no shade moves: the bridge has no radio or remote ID, or its radio was turned off ([dry run](GLOSSARY.md)).
 - **No login by default:** anyone on your network can use the page until `web pass <password>` on serial sets one ([details](FIRMWARE.md#what-it-relies-on)).
